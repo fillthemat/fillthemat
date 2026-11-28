@@ -22,9 +22,9 @@ Restart running local processes after an update. Existing deployments do not
 become canary deployments; production runtime patch updates are managed by Vercel.
 When Vercel supports a newer stable runtime line, update `bunVersion` explicitly.
 
-The Vercel config also disables GitHub Pages report and merge-queue deployments,
-skips docs-only Previews, and keeps the daily maintenance/WhatsApp crons within
-the Hobby plan's daily scheduling limit.
+The Vercel config also disables merge-queue deployments, skips docs-only Previews,
+and keeps the daily maintenance/WhatsApp crons within the Hobby plan's daily
+scheduling limit.
 
 ## Quickstart
 
@@ -37,6 +37,13 @@ bun dev        # http://127.0.0.1:3000 (see worktree contract below)
 If something fails, run `bun run doctor` for a read-only probe of Bun, Docker, Supabase, `.env.local`, and the signing origin.
 
 Stop this checkout's frontend with `bun run dev:stop`.
+
+The local owner (`owner@local.test` / `local-dev-password`) manages OpenMat MMA at
+`/s/openmat?preview=1`. Fresh databases use a 2026-11-21 snapshot of its public
+production profile, 6 FAQs, 15 trial offerings, and 44 weekly trial windows.
+Production accounts, integration connections, and customer activity are excluded;
+the booking and lead examples are synthetic. Seed reruns preserve local settings
+and schedule edits rather than synchronizing with production.
 
 ## Optional integrations
 

@@ -30,7 +30,6 @@
     "vercel:deploy": "bunx vercel",
     "vercel:deploy:prod": "bunx vercel --prod",
     "vercel:env:pull": "bunx vercel env pull",
-    "vercel:ignore-build": "bun --no-env-file scripts/ignore-build.ts",
     "verify": "bun run verify:checks && bun run test",
     "verify:checks": "bun typecheck && bun lint && bun fmt --check",
     "whatsapp:worker": "bun --conditions=react-server scripts/whatsapp-worker.ts --once",
