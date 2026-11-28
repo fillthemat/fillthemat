@@ -26,6 +26,7 @@ it("defers to the build script for other branches", () => {
   });
   expect(result.status).toBe(1);
   expect(result.stdout).toContain("Build");
+  expect(result.stderr).not.toContain('error: script "vercel:ignore-build"');
 });
 
 it.each([

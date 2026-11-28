@@ -1,8 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "bunVersion": "1.4.x",
-  "installCommand": "bunx bun@1.4.3 install --frozen-lockfile",
-  "buildCommand": "bun run build:vercel",
+  "installCommand": "bash scripts/vercel-install.sh",
+  "buildCommand": "PATH=\"$PWD/.vercel/bun-canary/bin:$PATH\" bun run build:vercel",
   "framework": "nextjs",
   "git": {
     "deploymentEnabled": {

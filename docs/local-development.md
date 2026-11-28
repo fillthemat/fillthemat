@@ -2,8 +2,29 @@
 
 ## Prerequisites
 
-- mise (for the project’s Bun version).
+- mise with shell activation enabled (for the project’s Bun version).
 - A **Docker Engine** reachable via `docker info` — OrbStack, Docker Desktop, or Colima.
+
+## Bun versions
+
+- **Local:** `mise.toml` tracks canary and refreshes it whenever an activated shell
+  enters the project. This needs network access and downloads the latest binary;
+  a failed hook warns rather than preventing use of the previously installed Bun.
+  To refresh an already-open session, run `mise install --force github:oven-sh/bun@canary`.
+- **CI:** every job installs canary through `oven-sh/setup-bun`.
+- **Vercel:** `vercel.json` installs a fresh canary before installing dependencies
+  with the frozen lockfile, then uses that same binary for the build. Static JSON
+  avoids the dependency install needed to compile `vercel.ts` with Vercel's old Bun.
+  The ignore-build gate runs before installation using Vercel's built-in Bun.
+  Functions and middleware use Vercel-managed `1.4.x` (canary is not supported).
+
+Restart running local processes after an update. Existing deployments do not
+become canary deployments; production runtime patch updates are managed by Vercel.
+When Vercel supports a newer stable runtime line, update `bunVersion` explicitly.
+
+The Vercel config also disables merge-queue deployments, skips docs-only Previews,
+and keeps the daily maintenance/WhatsApp crons within the Hobby plan's daily
+scheduling limit.
 
 ## Quickstart
 
@@ -39,6 +60,26 @@ All optional. The app degrades cleanly without them.
 `bun run build` / `bun run start` also load `.env.production.local`; if that file holds the production Langfuse keys, a local production server traces to production Langfuse.
 
 ## Checks
+
+### WhatsApp Embedded Signup
+
+Set `WHATSAPP_APP_ID`, `WHATSAPP_EMBEDDED_SIGNUP_CONFIG_ID`, `WHATSAPP_APP_SECRET`
+and `WHATSAPP_TOKEN_ENCRYPTION_KEY` in `.env.local` (and the deployment environment).
+The encryption key must be 32 cryptographically random bytes, base64-encoded
+(for example, `openssl rand -base64 32`). Keep it stable and backed up; losing it
+makes stored business tokens and registration PINs unreadable. Never prefix these
+variables with `NEXT_PUBLIC_`; only the app/config IDs are passed as client props.
+Without this configuration the settings Connect button is disabled.
+
+Manual Meta setup: create a **Facebook Login for Business** configuration for
+WhatsApp Embedded Signup and copy its `config_id` into
+`WHATSAPP_EMBEDDED_SIGNUP_CONFIG_ID`. Add the deployment's domain to the app's
+allowed domains and login configuration. Assign the testing user an app role
+while the Meta app is in development mode. Configure the existing WhatsApp
+webhook URL, app secret and verify token. Fill the Mat must manually rent the
+school's phone number before the owner completes signup/verification. The school
+owns its business portfolio and WABA. Connect requires an approved, published
+school; no payment-method pre-check is performed.
 
 See [CODING_STANDARDS.md](/CODING_STANDARDS.md#quality-checks).
 
