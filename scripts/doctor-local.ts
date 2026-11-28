@@ -21,9 +21,6 @@ async function main() {
   healthy =
     check(Boolean(bunVersion), `bun ${bunVersion}`, "Not running under Bun. Use bun run doctor.") &&
     healthy;
-  if (bunVersion && !bunVersion.startsWith("1.4.")) {
-    console.warn(`warn Expected bun 1.4.x, found ${bunVersion}`);
-  }
 
   const docker = tryCapture("docker", ["info"]);
   healthy =

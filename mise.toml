@@ -1,2 +1,6 @@
 [tools]
 "github:oven-sh/bun" = "canary"
+
+[hooks]
+# Canary is a mutable tag: an installed copy otherwise stays cached indefinitely.
+enter = "mise install --force github:oven-sh/bun@canary"

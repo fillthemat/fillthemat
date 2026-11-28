@@ -3,7 +3,7 @@ import { mkdtempSync, rmdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
-import { config } from "../vercel";
+import config from "../vercel.json";
 import { ignoredBuildExitCode as run, isDocsPath } from "./ignore-build";
 
 const preview = {
@@ -49,6 +49,7 @@ it("defers to the build script for other branches", () => {
   });
   expect(result.status).toBe(1);
   expect(result.stdout).toContain("Build");
+  expect(result.stderr).not.toContain('error: script "vercel:ignore-build"');
 });
 
 it.each([
@@ -65,7 +66,7 @@ it.each([
   ["scripts/ignore-build.ts", false],
   ["package.json", false],
   ["bun.lock", false],
-  ["vercel.ts", false],
+  ["vercel.json", false],
   [".github/workflows/checks.yml", false],
   ["docs-other/config.json", false],
   ["opencode.json.bak", false],
