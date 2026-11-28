@@ -3,7 +3,7 @@ import { authSql, loadLocalEnv } from "../src/test/integration-env";
 
 /**
  * Owner settings UI. Requires the local stack from `docs/local-development.md`
- * (`bun run setup` seeds owner@local.test and the "demo" school).
+ * (`bun run setup` seeds owner@local.test and the "openmat" school).
  */
 
 test.describe.configure({ mode: "serial" });
@@ -25,6 +25,8 @@ test.beforeEach(async ({ page }) => {
 test("branding and public pages preserve logo proportions on mobile and desktop", async ({
   page,
 }) => {
+  await page.goto("/dashboard/settings?section=profile");
+  const slug = await page.getByLabel("Public page address").inputValue();
   await page.goto("/dashboard/settings?section=branding");
   const address = page.getByLabel("Logo image address");
   const original = await address.inputValue();
@@ -52,7 +54,10 @@ test("branding and public pages preserve logo proportions on mobile and desktop"
       await save();
       for (const viewportWidth of [375, 1280]) {
         await page.setViewportSize({ width: viewportWidth, height: 900 });
-        for (const path of ["/dashboard/settings?section=branding", "/s/demo?preview=1"]) {
+        for (const path of [
+          "/dashboard/settings?section=branding",
+          `/s/${encodeURIComponent(slug)}?preview=1`,
+        ]) {
           await page.goto(path);
           const showPreview = page.getByRole("button", { name: "Show Preview" });
           if (await showPreview.isVisible()) await showPreview.click();
