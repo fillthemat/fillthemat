@@ -2,8 +2,29 @@
 
 ## Prerequisites
 
-- mise (for the project’s Bun version).
+- mise with shell activation enabled (for the project’s Bun version).
 - A **Docker Engine** reachable via `docker info` — OrbStack, Docker Desktop, or Colima.
+
+## Bun versions
+
+- **Local:** `mise.toml` tracks canary and refreshes it whenever an activated shell
+  enters the project. This needs network access and downloads the latest binary;
+  a failed hook warns rather than preventing use of the previously installed Bun.
+  To refresh an already-open session, run `mise install --force github:oven-sh/bun@canary`.
+- **CI:** every job installs canary through `oven-sh/setup-bun`.
+- **Vercel:** `vercel.json` installs a fresh canary before installing dependencies
+  with the frozen lockfile, then uses that same binary for the build. Static JSON
+  avoids the dependency install needed to compile `vercel.ts` with Vercel's old Bun.
+  The ignore-build gate runs before installation using Vercel's built-in Bun.
+  Functions and middleware use Vercel-managed `1.4.x` (canary is not supported).
+
+Restart running local processes after an update. Existing deployments do not
+become canary deployments; production runtime patch updates are managed by Vercel.
+When Vercel supports a newer stable runtime line, update `bunVersion` explicitly.
+
+The Vercel config also disables GitHub Pages report and merge-queue deployments,
+skips docs-only Previews, and keeps the daily maintenance/WhatsApp crons within
+the Hobby plan's daily scheduling limit.
 
 ## Quickstart
 
