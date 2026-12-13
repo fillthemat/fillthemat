@@ -18,7 +18,7 @@ Until sign-in and these checks are complete, report live verification as blocked
 
 1. Use `list_migrations` and compare versions/names with `supabase/migrations/` at the deployed `main` commit. Supabase's `supabase_migrations.schema_migrations` is the source of truth. An empty result means all Supabase migrations are pending. History records execution, not a checksum or proof that nobody later changed the schema.
 2. Use `list_tables` with `schemas: ["public"]` and `verbose: true` to check relevant columns against the migrations and `supabase/schemas/`.
-3. Compare the applied migrations with the commit Vercel deployed. A green Vercel build does not prove migrations were applied. Report missing versions or drift to the owner; never apply or repair migrations through MCP.
+3. Supabase's GitHub integration applies `supabase/migrations/` to production on every merge to `main`, independently of Vercel. A green Vercel build does not prove the integration's deploy succeeded; check it in the Supabase dashboard. Report missing versions or drift to the owner; never apply or repair migrations through MCP.
 
 Legacy production schemas do not establish Supabase migration readiness. Their
 removal and the data/app cutover are separate operations for the owner.

@@ -25,6 +25,8 @@ Migration files are generated from the schema files in `supabase/schemas/`, usin
 3. Apply migrations with `bun db:migrate:up`
 4. Keep `src/db/types.ts` up-to-date with `bun db:typegen`
 
+Production is applied by Supabase's GitHub integration: merging to `main` deploys new files in `supabase/migrations/` to the production database. Never push migrations to production by hand.
+
 Review generated migrations for data moves: add transactional backfills before dropping moved columns. Application functions must use `SECURITY INVOKER`; enforce access with grants and RLS, and mutation invariants with constraints/triggers rather than privileged RPCs.
 
 **Choose the smallest safe write path**:
