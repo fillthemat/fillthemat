@@ -288,8 +288,8 @@ stacks with the old history, run `supabase db reset` from the intended worktree
 (this deletes local data).
 
 For existing hosted databases, **do not run the baseline SQL**. Before merging
-the squash, coordinate with the operator of the
-[production migration workflow](../../.github/workflows/migrations.yml):
+the squash, coordinate with whoever applies production
+migrations:
 
 1. Pause migration pushes, take a backup, and verify on each target that all 17
    pre-squash migrations are applied and that its application schema matches the
