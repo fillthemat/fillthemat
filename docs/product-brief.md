@@ -1,6 +1,6 @@
 # Fillthemat product brief
 
-Founder prompt captured for V1 planning. This is product intent, not the implementation spec. Implementation decisions live in `docs/archive/v1-architecture.md` (historical) and `docs/known-gaps.md` (remaining).
+Founder prompt captured for V1 planning. This is product intent, not the implementation spec. Implementation decisions and remaining work are tracked in [GitHub Issues](https://github.com/fillthemat/fillthemat/issues) (see `docs/agents/issue-tracker.md`).
 
 ## What it is
 
