@@ -41,7 +41,7 @@ export type RetryFailure =
   | { kind: "email_error"; name: string; status: number | null }
   | WhatsAppSendFailure;
 
-// Meta matrix in docs/decisions/whatsapp-retry-limits-research.md §1.
+// Permanent Meta error codes from the retry research in #68 and #79.
 // Unknown codes deliberately remain bounded retries, not an allowlist of retries.
 const permanentMetaCodes = new Set([
   131047, 131026, 0, 3, 10, 190, 131005, 33, 100, 131008, 131009, 131021, 131051, 135000, 132000,
