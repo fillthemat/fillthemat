@@ -1,3 +1,4 @@
+import { ArrowRight, ChevronDown, Circle, CircleCheck } from "lucide-react";
 import Link from "next/link";
 import type { CurrentSchool } from "@/lib/auth/current-school";
 import { Badge } from "@/components/ui/badge";
@@ -21,7 +22,7 @@ export async function OverviewBody({
   const published = !!school.published_at;
   const publicUrl = published ? publicSchoolUrl(school.slug, headerList) : null;
   const conversion = formatBookingConversion(metrics.converted_sessions, metrics.eligible_bookings);
-  const blockers = unpublishedBlockers({
+  const steps = readinessSteps({
     approved: !!school.approved_at,
     previewed: !!school.previewed_at,
     hasLocation: !!school.city && !!school.address,
@@ -43,18 +44,36 @@ export async function OverviewBody({
         </p>
       ) : null}
 
-      <section className="flex flex-col gap-3" aria-labelledby="publication">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <h2 id="publication" className="text-sm font-medium">
-              Public page
-            </h2>
-            <Badge variant={published ? "success" : "muted"}>
-              {published ? "Published" : "Unpublished"}
-            </Badge>
-            {!!school.approved_at ? null : <Badge variant="warning">Awaiting approval</Badge>}
+      <section
+        className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 md:p-6"
+        aria-labelledby="publication"
+      >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id="publication" className="text-base font-semibold">
+                {published ? "Your booking page is live" : "Get your booking page live"}
+              </h2>
+              <Badge variant={published ? "success" : "muted"}>
+                {published ? "Published" : "Unpublished"}
+              </Badge>
+              {school.approved_at ? null : <Badge variant="warning">Awaiting approval</Badge>}
+            </div>
+            {publicUrl ? (
+              <a
+                href={publicUrl}
+                className="text-sm break-all text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                {publicUrl}
+              </a>
+            ) : (
+              <p className="text-sm text-pretty text-muted-foreground">
+                {steps.filter((step) => step.done).length} of {steps.length} steps done. Families
+                can book once your page is published.
+              </p>
+            )}
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex shrink-0 flex-wrap gap-2">
             {publicUrl ? (
               <Button asChild variant="outline">
                 <a href={publicUrl}>View Page</a>
@@ -72,68 +91,72 @@ export async function OverviewBody({
             )}
           </div>
         </div>
-        {publicUrl ? (
-          <p className="text-sm">
-            <a href={publicUrl} className="break-all underline-offset-4 hover:underline">
-              {publicUrl}
-            </a>
-          </p>
-        ) : null}
-        {!published && blockers.length > 0 ? (
-          <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
-            {blockers.map((item) => (
-              <li key={item.id}>
-                {item.href ? (
-                  <Link href={item.href} className="underline-offset-4 hover:underline">
-                    {item.label}
-                  </Link>
+        {published ? null : (
+          <ol className="grid gap-2 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-3">
+            {steps.map((step) => (
+              <li key={step.id} className="flex items-start gap-2.5 text-sm">
+                {step.done ? (
+                  <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
                 ) : (
-                  item.label
+                  <Circle
+                    aria-hidden="true"
+                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                  />
                 )}
+                <span className={step.done ? "text-muted-foreground" : "text-foreground"}>
+                  <span className="sr-only">{step.done ? "Done: " : "To do: "}</span>
+                  {step.href && !step.done ? (
+                    <Link href={step.href} className="underline underline-offset-4">
+                      {step.label}
+                    </Link>
+                  ) : (
+                    step.label
+                  )}
+                </span>
               </li>
             ))}
-          </ul>
-        ) : null}
+          </ol>
+        )}
       </section>
 
-      <section aria-label="Summary">
-        <div className="overflow-hidden rounded-lg border border-border bg-card">
-          <div className="grid grid-cols-1 md:grid-cols-3 md:divide-x md:divide-border">
-            <MetricCell
-              label="Upcoming bookings"
-              value={String(metrics.upcoming_bookings)}
-              evidence="Scheduled from now"
-              action={
-                <Link
-                  href="/dashboard/bookings?filter=upcoming&status=booked"
-                  className="text-sm underline-offset-4 hover:underline"
-                >
-                  View bookings
-                </Link>
-              }
-            />
-            <MetricCell
-              label="Leads"
-              value={String(metrics.leads)}
-              evidence="All time"
-              action={
-                <Link
-                  href="/dashboard/leads"
-                  className="text-sm underline-offset-4 hover:underline"
-                >
-                  View leads
-                </Link>
-              }
-            />
-            <MetricCell
-              label="Booking conversion"
-              value={conversion.value}
-              evidence={conversion.evidence}
-            />
-          </div>
+      <section aria-label="Summary" className="flex flex-col gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <MetricCell
+            label="Upcoming bookings"
+            value={String(metrics.upcoming_bookings)}
+            evidence="Scheduled from now"
+            action={
+              <Link
+                href="/dashboard/bookings?filter=upcoming&status=booked"
+                className="inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+              >
+                View bookings
+                <ArrowRight aria-hidden="true" className="size-3.5" />
+              </Link>
+            }
+          />
+          <MetricCell
+            label="Leads"
+            value={String(metrics.leads)}
+            evidence="All time"
+            action={
+              <Link
+                href="/dashboard/leads"
+                className="inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+              >
+                View leads
+                <ArrowRight aria-hidden="true" className="size-3.5" />
+              </Link>
+            }
+          />
+          <MetricCell
+            label="Booking conversion"
+            value={conversion.value}
+            evidence={conversion.evidence}
+          />
         </div>
         {emptyPublished ? (
-          <p className="mt-3 text-sm text-pretty text-muted-foreground">
+          <p className="text-sm text-pretty text-muted-foreground">
             No public-page activity yet.{" "}
             {publicUrl ? (
               <a href={publicUrl} className="underline-offset-4 hover:underline">
@@ -143,18 +166,30 @@ export async function OverviewBody({
           </p>
         ) : null}
         {!published && metrics.upcoming_bookings === 0 && metrics.leads === 0 ? (
-          <p className="mt-3 text-sm text-pretty text-muted-foreground">
+          <p className="text-sm text-pretty text-muted-foreground">
             Counts stay at zero until families use your public page.
           </p>
         ) : null}
       </section>
 
-      <details className="text-sm">
-        <summary className="cursor-pointer text-sm font-medium">
-          Booking activity and definitions
-        </summary>
-        <div className="mt-3 flex flex-col gap-4">
-          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+      {metrics.failed_emails > 0 ? (
+        <p role="status" className="text-sm text-warning">
+          {metrics.failed_emails === 1
+            ? "1 email failed to send."
+            : `${metrics.failed_emails} emails failed to send.`}
+        </p>
+      ) : null}
+
+      <div className="flex flex-col divide-y divide-border rounded-lg border border-border">
+        <details className="group text-sm">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-medium md:px-5 [&::-webkit-details-marker]:hidden">
+            Booking activity and definitions
+            <ChevronDown
+              aria-hidden="true"
+              className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <dl className="grid gap-x-6 gap-y-4 px-4 pt-1 pb-5 sm:grid-cols-2 md:px-5">
             <Detail
               label="Eligible sessions"
               value={metrics.eligible_bookings}
@@ -197,30 +232,28 @@ export async function OverviewBody({
               }
             />
           </dl>
-        </div>
-      </details>
+        </details>
 
-      {metrics.failed_emails > 0 ? (
-        <p role="status" className="text-sm text-warning">
-          {metrics.failed_emails === 1
-            ? "1 email failed to send."
-            : `${metrics.failed_emails} emails failed to send.`}
-        </p>
-      ) : null}
-
-      <details className="text-sm text-muted-foreground">
-        <summary className="cursor-pointer text-sm font-medium text-foreground">
-          System status
-          {metrics.failed_emails > 0 ? (
-            <span className="ml-2 font-normal text-warning">
-              {formatCountLabel(metrics.failed_emails, "email failure")}
+        <details className="group text-sm text-muted-foreground">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-medium text-foreground md:px-5 [&::-webkit-details-marker]:hidden">
+            <span>
+              System status
+              {metrics.failed_emails > 0 ? (
+                <span className="ml-2 font-normal text-warning">
+                  {formatCountLabel(metrics.failed_emails, "email failure")}
+                </span>
+              ) : null}
             </span>
-          ) : null}
-        </summary>
-        <dl className="mt-3 grid gap-2">
-          <Detail label="Email failures" value={metrics.failed_emails} />
-        </dl>
-      </details>
+            <ChevronDown
+              aria-hidden="true"
+              className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <dl className="grid gap-2 px-4 pt-1 pb-5 md:px-5">
+            <Detail label="Email failures" value={metrics.failed_emails} />
+          </dl>
+        </details>
+      </div>
     </div>
   );
 }
@@ -237,15 +270,15 @@ function MetricCell({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2 p-4 md:p-5">
-      <p className="text-sm text-foreground">{label}</p>
+    <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-card p-4 md:p-5">
+      <p className="text-sm text-muted-foreground">{label}</p>
       <p className="text-metric leading-none font-semibold tabular-nums md:text-metric-lg">
         {value}
       </p>
       <p className="text-xs leading-relaxed text-pretty text-muted-foreground md:text-sm">
         {evidence}
       </p>
-      {action ? <div>{action}</div> : null}
+      {action ? <div className="mt-auto pt-1">{action}</div> : null}
     </div>
   );
 }
@@ -275,13 +308,14 @@ function Detail({
   );
 }
 
-type ReadinessItem = {
+type ReadinessStep = {
   id: string;
   label: string;
+  done: boolean;
   href?: string;
 };
 
-function unpublishedBlockers({
+function readinessSteps({
   approved,
   previewed,
   hasLocation,
@@ -293,34 +327,31 @@ function unpublishedBlockers({
   hasLocation: boolean;
   hasOffering: boolean;
   hasWindow: boolean;
-}): ReadinessItem[] {
-  const items: ReadinessItem[] = [];
-  if (!approved) {
-    items.push({ id: "approval", label: "Awaiting approval" });
-  }
-  if (!previewed) {
-    items.push({ id: "preview", label: "Preview the public page" });
-  }
-  if (!hasLocation) {
-    items.push({
+}): ReadinessStep[] {
+  return [
+    {
       id: "location",
       label: "Add a city and street address",
+      done: hasLocation,
       href: sectionHref("profile"),
-    });
-  }
-  if (!hasOffering) {
-    items.push({
+    },
+    {
       id: "offering",
       label: "Add an active trial class",
+      done: hasOffering,
       href: sectionHref("offerings"),
-    });
-  }
-  if (!hasWindow) {
-    items.push({
+    },
+    {
       id: "window",
       label: "Add an active class time",
+      done: hasWindow,
       href: sectionHref("schedule"),
-    });
-  }
-  return items;
+    },
+    { id: "preview", label: "Preview the public page", done: previewed },
+    {
+      id: "approval",
+      label: approved ? "Approved by Fill the Mat" : "Awaiting approval",
+      done: approved,
+    },
+  ];
 }

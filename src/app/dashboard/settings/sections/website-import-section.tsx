@@ -212,7 +212,7 @@ export function WebsiteImportSection({ current }: { current: CurrentSettings }) 
               </h3>
               <p className="text-xs text-muted-foreground">
                 Each class time is added to your weekly schedule with {DEFAULT_CLASS_CAPACITY}{" "}
-                spots. Edit details and spots afterwards in Trial classes and Schedule.
+                spots. Edit details and spots afterwards in Classes.
               </p>
               <ul className="divide-y divide-border border-y border-border">
                 {review.offerings.map((offering, index) => (

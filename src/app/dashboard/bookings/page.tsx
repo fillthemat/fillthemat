@@ -1,5 +1,7 @@
+import { CalendarCheck } from "lucide-react";
 import Link from "next/link";
 import { CancelBookingButton } from "@/components/dashboard/cancel-booking-button";
+import { EmptyPanel } from "@/components/dashboard/empty-panel";
 import {
   bookingStatusVariant,
   formatBookingStatus,
@@ -17,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { sectionHref } from "../settings/sections";
 import { updateAttendanceAction } from "./actions";
 import { loadBookings } from "./queries";
 
@@ -60,7 +63,10 @@ export default async function BookingsPage({
 
   return (
     <main id="main-content" className="flex flex-col gap-4">
-      <PageHeader title="Bookings" />
+      <PageHeader
+        title="Bookings"
+        description="Trial classes families have booked. Mark who showed up after each class."
+      />
       <nav aria-label="Booking filters" className="flex flex-wrap items-center gap-2">
         <div className="flex gap-1">
           {FILTERS.map((item) => {
@@ -90,10 +96,21 @@ export default async function BookingsPage({
       </nav>
 
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{emptyLabel}</p>
+        <EmptyPanel
+          icon={CalendarCheck}
+          title={emptyLabel}
+          description="Trial classes booked from your public page or by your agent show up here."
+          action={
+            activeFilter === "past" ? undefined : (
+              <Button asChild variant="outline" size="sm">
+                <Link href={sectionHref("schedule")}>Check Your Schedule</Link>
+              </Button>
+            )
+          }
+        />
       ) : (
         <>
-          <ul className="flex flex-col divide-y divide-border md:hidden">
+          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card px-4 md:hidden">
             {rows.map((booking) => (
               <li key={booking.id} className="flex flex-col gap-2 py-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -114,7 +131,7 @@ export default async function BookingsPage({
                     email={booking.contact_email_snapshot}
                   />
                   <span className="mx-1">·</span>
-                  Email {formatEmailState(booking.email_deliveries[0]?.state)}
+                  Confirmation email {formatEmailState(booking.email_deliveries[0]?.state)}
                 </p>
                 <BookingActions
                   id={booking.id}
@@ -126,7 +143,7 @@ export default async function BookingsPage({
             ))}
           </ul>
 
-          <div className="hidden md:block">
+          <div className="hidden rounded-lg border border-border bg-card px-2 md:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -135,7 +152,7 @@ export default async function BookingsPage({
                   <TableHead>Class</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Contact</TableHead>
-                  <TableHead>Email</TableHead>
+                  <TableHead>Confirmation email</TableHead>
                   <TableHead>
                     <span className="sr-only">Actions</span>
                   </TableHead>

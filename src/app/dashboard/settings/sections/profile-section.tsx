@@ -46,7 +46,10 @@ export function ProfileSection({
         </Callout>
       ) : null}
 
-      <FieldGroup title="School identity">
+      <FieldGroup
+        title="School identity"
+        description="Your school's name and the address of its public booking page."
+      >
         <TextField
           label="School name"
           name="name"
@@ -90,7 +93,10 @@ export function ProfileSection({
         </div>
       </FieldGroup>
 
-      <FieldGroup title="Contact and location">
+      <FieldGroup
+        title="Contact and location"
+        description="Where you are and how families can reach you."
+      >
         <TextField
           label="Notification email"
           name="notificationEmail"
@@ -156,7 +162,10 @@ export function ProfileSection({
         </div>
       </FieldGroup>
 
-      <FieldGroup title="Arriving for a trial class">
+      <FieldGroup
+        title="Arriving for a trial class"
+        description="Your agent shares these with families before their first class."
+      >
         <TextAreaField
           label="Parking"
           name="parkingNotes"
@@ -179,7 +188,7 @@ export function ProfileSection({
           rows={3}
           maxLength={LIMITS.trialGuidance}
           control={control}
-          helper="Class-specific clothing belongs in Trial classes."
+          helper="Class-specific clothing belongs in Classes."
           placeholder="Arrive 10 minutes early, check in at the front desk, parents watch from the benches…"
         />
       </FieldGroup>

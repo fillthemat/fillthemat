@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { Button } from "@/components/ui/button";
 import { requireSchool } from "@/lib/auth/current-school";
 import { listTimezones } from "@/lib/timezones";
 import {
@@ -9,20 +11,28 @@ import {
 } from "@/lib/whatsapp/config";
 import { formatTimezone, serializeTimestamp } from "./format";
 import { loadFaqs, loadOfferings, loadWhatsAppConnection, loadWindows } from "./queries";
-import { resolveSection, type SectionId, sectionMeta } from "./sections";
+import { SectionPicker } from "./section-picker";
+import { groupLabel, resolveSection, sectionHref, type SectionId, sectionMeta } from "./sections";
 import { AgentSection } from "./sections/agent-section";
 import { BrandingSection } from "./sections/branding-section";
 import { FaqsSection } from "./sections/faqs-section";
 import { OfferingsSection } from "./sections/offerings-section";
 import { PricingSection } from "./sections/pricing-section";
 import { ProfileSection } from "./sections/profile-section";
-import { ScheduleSection } from "./sections/schedule-section";
+import { ScheduleSection, type ScheduleWindowItem } from "./sections/schedule-section";
 import { WebsiteImportSection } from "./sections/website-import-section";
 import { WhatsAppSection } from "./sections/whatsapp-section";
-import { SettingsShell } from "./settings-shell";
 
 // Reading a school website runs several model steps inside a server action.
 export const maxDuration = 300;
+
+/** Sections with a calendar or a side-by-side preview use the full width; forms stay readable. */
+const WIDE_SECTIONS: ReadonlySet<SectionId> = new Set([
+  "offerings",
+  "schedule",
+  "agent",
+  "branding",
+]);
 
 export default async function SettingsPage({
   searchParams,
@@ -35,23 +45,24 @@ export default async function SettingsPage({
   const location = [school.address, school.city].filter(Boolean).join(", ") || null;
 
   return (
-    <main id="main-content" className="flex max-w-6xl flex-col gap-5">
-      <PageHeader title="Settings" />
-
-      <SettingsShell activeSection={section}>
-        <section className="flex flex-col gap-5" aria-labelledby="section-title">
-          <h2 id="section-title" className="text-lg font-semibold">
-            {meta.title}
-          </h2>
-          <SectionContent
-            section={section}
-            schoolId={school.id}
-            school={school}
-            location={location}
-            preferredOfferingId={params.offering}
-          />
-        </section>
-      </SettingsShell>
+    <main id="main-content" className="flex flex-col gap-6">
+      <SectionPicker active={section} />
+      <PageHeader
+        eyebrow={`Settings · ${groupLabel(meta.group)}`}
+        title={meta.title}
+        titleId="section-title"
+        description={meta.description}
+      />
+      {section === "offerings" || section === "schedule" ? <ClassViews active={section} /> : null}
+      <div className={WIDE_SECTIONS.has(section) ? "min-w-0" : "max-w-3xl min-w-0"}>
+        <SectionContent
+          section={section}
+          schoolId={school.id}
+          school={school}
+          location={location}
+          preferredOfferingId={params.offering}
+        />
+      </div>
     </main>
   );
 }
@@ -159,6 +170,8 @@ async function SectionContent({
             (window) => window.trial_offering_id === offering.id && window.active,
           ).length,
         }))}
+        windows={windows.map(toWindowItem)}
+        timezoneLabel={formatTimezone(school.timezone)}
       />
     );
   }
@@ -177,20 +190,7 @@ async function SectionContent({
           name: offering.name,
           active: offering.active,
         }))}
-        windows={windows.map((window) => ({
-          id: window.id,
-          offeringName: window.offering_name,
-          offeringActive: window.offering_active,
-          dayOfWeek: window.day_of_week,
-          startMinute: window.start_minute,
-          durationMinutes: window.duration_minutes,
-          capacity: window.capacity,
-          label: window.label,
-          active: window.active,
-          onCalendar: window.on_calendar,
-          hasUpcomingBooking: window.has_upcoming_booking,
-          maxUpcomingBooked: window.max_upcoming_booked,
-        }))}
+        windows={windows.map(toWindowItem)}
       />
     );
   }
@@ -234,5 +234,47 @@ async function SectionContent({
       location={location}
       welcomeMessage={school.welcome_message ?? ""}
     />
+  );
+}
+
+function toWindowItem(window: Awaited<ReturnType<typeof loadWindows>>[number]): ScheduleWindowItem {
+  return {
+    id: window.id,
+    offeringId: window.trial_offering_id,
+    offeringName: window.offering_name,
+    offeringActive: window.offering_active,
+    dayOfWeek: window.day_of_week,
+    startMinute: window.start_minute,
+    durationMinutes: window.duration_minutes,
+    capacity: window.capacity,
+    label: window.label,
+    active: window.active,
+    onCalendar: window.on_calendar,
+    hasUpcomingBooking: window.has_upcoming_booking,
+    maxUpcomingBooked: window.max_upcoming_booked,
+  };
+}
+
+/** Classes has two views of the same data: each class with its times, or the week. */
+function ClassViews({ active }: { active: "offerings" | "schedule" }) {
+  const views = [
+    { id: "offerings", label: "By class" },
+    { id: "schedule", label: "Week" },
+  ] as const;
+  return (
+    <nav aria-label="Class views" className="flex gap-1">
+      {views.map((view) => (
+        <Button
+          key={view.id}
+          asChild
+          variant={view.id === active ? "secondary" : "ghost"}
+          size="sm"
+        >
+          <Link href={sectionHref(view.id)} aria-current={view.id === active ? "page" : undefined}>
+            {view.label}
+          </Link>
+        </Button>
+      ))}
+    </nav>
   );
 }

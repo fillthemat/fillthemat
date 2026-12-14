@@ -1,15 +1,40 @@
 "use client";
 
+import {
+  ArrowLeft,
+  CalendarCheck,
+  CalendarDays,
+  CircleQuestionMark,
+  Globe,
+  House,
+  Inbox,
+  type LucideIcon,
+  MessageCircle,
+  MessageSquare,
+  Palette,
+  School,
+  Settings,
+  Tag,
+} from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import {
+  NAV_SECTIONS,
+  navSection,
+  resolveSection,
+  SECTION_GROUPS,
+  sectionHref,
+  type SectionId,
+} from "@/app/dashboard/settings/sections";
 import { SignOutButton } from "@/components/sign-out-button";
 import { cn } from "@/lib/utils";
 
-const LINKS = [
-  { href: "/dashboard", label: "Overview", match: "exact" as const },
-  { href: "/dashboard/bookings", label: "Bookings", match: "prefix" as const },
-  { href: "/dashboard/leads", label: "Leads", match: "prefix" as const },
-  { href: "/dashboard/settings", label: "Settings", match: "prefix" as const },
+const LINKS: { href: string; label: string; icon: LucideIcon; match: "exact" | "prefix" }[] = [
+  { href: "/dashboard", label: "Overview", icon: House, match: "exact" },
+  { href: "/dashboard/bookings", label: "Bookings", icon: CalendarCheck, match: "prefix" },
+  { href: "/dashboard/leads", label: "Leads", icon: Inbox, match: "prefix" },
+  { href: "/dashboard/settings", label: "Settings", icon: Settings, match: "prefix" },
 ];
 
 function isActive(pathname: string, href: string, match: "exact" | "prefix") {
@@ -17,39 +42,145 @@ function isActive(pathname: string, href: string, match: "exact" | "prefix") {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function SchoolMark({ schoolName }: { schoolName: string }) {
+  const initial = schoolName.trim().charAt(0).toUpperCase() || "?";
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground"
+    >
+      {initial}
+    </span>
+  );
+}
+
 export function DashboardNav({ schoolName, email }: { schoolName: string; email: string }) {
   const pathname = usePathname();
+  const inSettings = isActive(pathname, "/dashboard/settings", "prefix");
 
   return (
-    <header className="border-b border-border md:flex md:min-h-dvh md:w-52 md:shrink-0 md:flex-col md:self-stretch md:border-r md:border-b-0">
-      <p className="truncate px-4 py-3 text-sm font-medium md:px-4 md:pt-5 md:pb-3">{schoolName}</p>
-      <nav aria-label="Dashboard" className="px-2 pb-2 md:px-3 md:pb-4">
-        <ul className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">
+    <header className="z-30 border-b border-border bg-background md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:border-r md:border-b-0">
+      <div className="flex items-center gap-3 px-4 pt-3 pb-2 md:px-5 md:pt-5 md:pb-4">
+        <SchoolMark schoolName={schoolName} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">{schoolName}</p>
+          <p className="truncate text-xs text-muted-foreground">Fill the Mat</p>
+        </div>
+        <div className="md:hidden">
+          <SignOutButton />
+        </div>
+      </div>
+      <nav
+        aria-label="Dashboard"
+        className={cn(
+          "px-2 pb-2 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-3 md:pb-4",
+          inSettings && "md:hidden",
+        )}
+      >
+        <ul className="grid grid-cols-4 gap-1 md:flex md:flex-col">
           {LINKS.map((link) => {
             const current = isActive(pathname, link.href, link.match);
+            const Icon = link.icon;
             return (
-              <li key={link.href} className="shrink-0">
+              <li key={link.href} className="min-w-0">
                 <Link
                   href={link.href}
                   aria-current={current ? "page" : undefined}
                   className={cn(
-                    "block rounded-md px-3 py-2 text-sm transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/70",
+                    "flex min-h-11 flex-col items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/70 md:min-h-9 md:flex-row md:justify-start md:gap-3 md:px-3 md:py-2 md:text-sm",
                     current ? "bg-muted font-medium text-foreground" : "text-muted-foreground",
                   )}
                 >
-                  {link.label}
+                  <Icon aria-hidden="true" className="size-4 shrink-0" />
+                  <span className="truncate">{link.label}</span>
                 </Link>
               </li>
             );
           })}
         </ul>
       </nav>
-      <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-2 md:mt-auto md:flex-col md:items-start md:px-4 md:py-4">
-        <p className="min-w-0 truncate text-xs text-muted-foreground" title={email}>
-          {email}
-        </p>
+      {inSettings ? (
+        <Suspense fallback={<SettingsNav active={null} />}>
+          <ActiveSettingsNav />
+        </Suspense>
+      ) : null}
+      <div className="hidden items-center gap-2 border-t border-border py-4 pr-3 pl-5 md:flex">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs text-muted-foreground">Signed in as</p>
+          <p className="truncate text-sm" title={email}>
+            {email}
+          </p>
+        </div>
         <SignOutButton />
       </div>
     </header>
+  );
+}
+
+const SECTION_ICONS: Record<SectionId, LucideIcon> = {
+  profile: School,
+  import: Globe,
+  branding: Palette,
+  offerings: CalendarDays,
+  schedule: CalendarDays,
+  pricing: Tag,
+  agent: MessageCircle,
+  faqs: CircleQuestionMark,
+  whatsapp: MessageSquare,
+};
+
+function ActiveSettingsNav() {
+  const section = useSearchParams().get("section");
+  return <SettingsNav active={navSection(resolveSection(section))} />;
+}
+
+/**
+ * Inside Settings the sidebar becomes the settings menu, with a way back, as in
+ * Linear, Slack and GitHub. One column, full width for labels, no nesting.
+ * Phones keep the tab bar and use the section picker on the page.
+ */
+function SettingsNav({ active }: { active: SectionId | null }) {
+  return (
+    <nav
+      aria-label="Settings categories"
+      className="hidden md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:px-3 md:pb-4"
+    >
+      <Link
+        href="/dashboard"
+        className="flex min-h-9 items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/70"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4 shrink-0" />
+        Back to dashboard
+      </Link>
+      <p className="mt-4 px-3 text-base font-semibold">Settings</p>
+      {SECTION_GROUPS.map((group) => (
+        <div key={group.id} className="mt-5 flex flex-col gap-0.5">
+          <p className="px-3 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            {group.label}
+          </p>
+          <ul className="flex flex-col gap-0.5">
+            {NAV_SECTIONS.filter((section) => section.group === group.id).map((section) => {
+              const current = section.id === active;
+              const Icon = SECTION_ICONS[section.id];
+              return (
+                <li key={section.id}>
+                  <Link
+                    href={sectionHref(section.id)}
+                    aria-current={current ? "page" : undefined}
+                    className={cn(
+                      "flex min-h-9 items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/70",
+                      current ? "bg-muted font-medium text-foreground" : "text-foreground/85",
+                    )}
+                  >
+                    <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="truncate">{section.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
   );
 }

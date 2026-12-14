@@ -51,8 +51,8 @@ export function formatAgeRange(minimumAge: number | null, maximumAge: number | n
   return "All ages";
 }
 
-export function formatCount(count: number, singular: string): string {
-  return `${count} ${count === 1 ? singular : `${singular}s`}`;
+export function formatCount(count: number, singular: string, plural = `${singular}s`): string {
+  return `${count} ${count === 1 ? singular : plural}`;
 }
 
 /** "America/New_York" -> "America / New York" for readable helper copy. */

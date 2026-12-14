@@ -58,6 +58,7 @@ describe("formatCount", () => {
   it("pluralizes", () => {
     expect(formatCount(1, "spot")).toBe("1 spot");
     expect(formatCount(0, "spot")).toBe("0 spots");
+    expect(formatCount(2, "class", "classes")).toBe("2 classes");
   });
 });
 

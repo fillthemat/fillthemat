@@ -87,8 +87,8 @@ test("branding and public pages preserve logo proportions on mobile and desktop"
 test("every category is deep-linkable and marked current", async ({ page }) => {
   const sections: Array<[string, string]> = [
     ["profile", "School details"],
-    ["offerings", "Trial classes"],
-    ["schedule", "Weekly schedule"],
+    ["offerings", "Classes"],
+    ["schedule", "Classes"],
     ["pricing", "Pricing"],
     ["faqs", "Frequently asked questions"],
     ["agent", "Your agent"],
@@ -233,33 +233,39 @@ test("walkthrough: schedule a Chalk class every Tuesday", async ({ page }, testI
     await testInfo.attach(label, { body: await page.screenshot(), contentType: "image/png" });
   };
   try {
-    await test.step("Define the trial class and follow its scheduling link", async () => {
+    await test.step("Define the trial class and add its weekly time from its card", async () => {
       await page.goto("/dashboard/settings?section=offerings");
       await page.getByRole("button", { name: "Add a Trial Class" }).click();
       const editor = page.getByRole("dialog");
       await editor.getByLabel(/Class name/).fill(name);
       await editor.getByRole("button", { name: "Add Trial Class" }).click();
-      await page
-        .getByRole("listitem")
-        .filter({ hasText: name })
-        .getByRole("link", { name: "Add a class time" })
-        .click();
+      const row = page.getByRole("listitem").filter({ hasText: name });
+      await expect(row.getByText(/cannot book it until it has a weekly time/)).toBeVisible();
+      await row.getByRole("button", { name: "Add a class time" }).click();
+      const timeEditor = page.getByRole("dialog", { name: "Add a class time" });
+      await expect(timeEditor.getByLabel(/Trial class/).locator("option:checked")).toHaveText(name);
+      await timeEditor.getByLabel(/Day of the week/).selectOption("2");
+      await timeEditor.getByLabel(/Start time/).fill("19:15");
+      await timeEditor.getByLabel(/Class length in minutes/).fill("45");
+      await timeEditor.getByRole("button", { name: "Add Class Time" }).click();
+      await expect(timeEditor).toBeHidden();
+      await expect(row.getByRole("button", { name: /Tue 7:15 PM/ })).toBeVisible();
     });
 
-    await test.step("Add a recurring time from Tuesday’s column", async () => {
+    await test.step("See the time in the week view", async () => {
+      await page
+        .getByRole("navigation", { name: "Class views" })
+        .getByRole("link", { name: "Week" })
+        .click();
       const calendar = page.getByRole("table", { name: "Recurring weekly timetable" });
-      await calendar.getByRole("button", { name: "Add class on Tuesday" }).click();
-      const editor = page.getByRole("dialog", { name: "Add a class time" });
-      await expect(editor.getByLabel(/Trial class/).locator("option:checked")).toHaveText(name);
-      await expect(editor.getByLabel(/Day of the week/)).toHaveValue("2");
-      await editor.getByLabel(/Start time/).fill("19:15");
-      await editor.getByLabel(/Class length in minutes/).fill("45");
-      await editor.getByRole("button", { name: "Add Class Time" }).click();
-      await expect(editor).toBeHidden();
-      await page.reload();
       await expect(calendar.getByRole("button", { name: new RegExp(name) })).toContainText(
         "7:15 PM – 8:00 PM",
       );
+      await calendar.getByRole("button", { name: "Add class on Tuesday" }).click();
+      const editor = page.getByRole("dialog", { name: "Add a class time" });
+      await expect(editor.getByLabel(/Day of the week/)).toHaveValue("2");
+      await page.keyboard.press("Escape");
+      await expect(editor).toBeHidden();
       await screenshot("Weekly calendar with the new class");
     });
 

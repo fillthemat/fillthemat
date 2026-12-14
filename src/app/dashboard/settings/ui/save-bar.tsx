@@ -77,10 +77,17 @@ export function SaveBar({
   state: SettingsFormState;
   idleHint?: string;
 }) {
+  // Page-level forms keep Save in reach while scrolling; dialog forms (with Cancel) sit inline.
+  const pageLevel = !onCancel;
   return (
     <>
-      <Separator />
-      <div className="flex flex-col gap-3 sm:flex-row-reverse sm:items-center">
+      {pageLevel ? null : <Separator />}
+      <div
+        className={cn(
+          "flex flex-col gap-3 sm:flex-row-reverse sm:items-center",
+          pageLevel && "sticky bottom-0 z-10 border-t border-border bg-background py-3",
+        )}
+      >
         <div className="flex shrink-0 gap-2">
           <Button type="submit" disabled={pending} aria-busy={pending || undefined}>
             {pending ? savingLabel : saveLabel}

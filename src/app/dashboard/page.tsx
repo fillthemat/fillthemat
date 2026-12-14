@@ -18,7 +18,10 @@ export default async function DashboardPage({
 
   return (
     <main id="main-content" className="flex flex-col gap-6">
-      <PageHeader title="Overview" />
+      <PageHeader
+        title="Overview"
+        description="Your booking page, and how families are booking trial classes."
+      />
       <Suspense fallback={<OverviewSkeleton />}>
         <OverviewBody school={school} errorParam={params.error} headerList={headerList} />
       </Suspense>

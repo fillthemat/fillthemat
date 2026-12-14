@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,13 +12,21 @@ import {
 } from "@/components/ui/dialog";
 import type { SettingsFormState } from "../form-state";
 import { createOfferingAction, toggleOfferingAction, updateOfferingAction } from "../actions";
-import { formatAgeRange, formatCount, nullToEmpty } from "../format";
+import {
+  DAY_NAMES,
+  formatAgeRange,
+  formatCount,
+  formatMinutes,
+  formatTimeRange,
+  nullToEmpty,
+  WEEK_ORDER,
+} from "../format";
 import { offeringSchema } from "../schemas";
-import { sectionHref } from "../sections";
 import { Badge, Callout, EmptyState, FieldGroup } from "../ui/controls";
 import { OfferingFields } from "../ui/offering-fields";
 import { ItemActionForm, SaveBar, useSettingsForm } from "../ui/settings-form";
 import { useTimedAnnouncement } from "../ui/use-timed-announcement";
+import { type ScheduleWindowItem, WindowDetails, WindowForm } from "./schedule-section";
 
 export type OfferingItem = {
   id: string;
@@ -44,8 +52,21 @@ const BLANK = {
   waiverNotes: "",
 };
 
-export function OfferingsSection({ offerings }: { offerings: OfferingItem[] }) {
+type TimeDialog = { kind: "add"; offeringId: string } | { kind: "view"; windowId: string };
+
+export function OfferingsSection({
+  offerings,
+  windows,
+  timezoneLabel,
+}: {
+  offerings: OfferingItem[];
+  windows: ScheduleWindowItem[];
+  timezoneLabel: string;
+}) {
   const [editor, setEditor] = useState<{ offering?: OfferingItem } | null>(null);
+  const [timeDialog, setTimeDialog] = useState<TimeDialog | null>(null);
+  const viewedWindow =
+    timeDialog?.kind === "view" ? windows.find((item) => item.id === timeDialog.windowId) : null;
   const [announcement, setAnnouncement] = useTimedAnnouncement();
   const opener = useRef<HTMLButtonElement | null>(null);
   const savedId = useRef<string | undefined>(undefined);
@@ -55,6 +76,12 @@ export function OfferingsSection({ offerings }: { offerings: OfferingItem[] }) {
     savedId.current = undefined;
     setAnnouncement(null);
     setEditor({ offering });
+  };
+  const openTime = (button: HTMLButtonElement, dialog: TimeDialog) => {
+    opener.current = button;
+    savedId.current = undefined;
+    setAnnouncement(null);
+    setTimeDialog(dialog);
   };
   return (
     <div className="flex flex-col gap-6">
@@ -67,37 +94,40 @@ export function OfferingsSection({ offerings }: { offerings: OfferingItem[] }) {
         </p>
       ) : null}
       <section className="flex flex-col gap-3" aria-labelledby="offerings-list">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 id="offerings-list" className="text-sm font-semibold">
-            Your trial classes
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            {offerings.length === 0
-              ? "None yet"
-              : `${formatCount(offerings.length, "class")} · ${activeCount} offered to families`}
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h3 id="offerings-list" className="text-sm font-semibold">
+              Your trial classes
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {offerings.length === 0
+                ? "None yet"
+                : `${formatCount(offerings.length, "class", "classes")} · ${activeCount} offered to families`}
+            </p>
+          </div>
+          <Button type="button" onClick={(event) => open(event.currentTarget)}>
+            Add a Trial Class
+          </Button>
         </div>
         {offerings.length === 0 ? (
           <EmptyState title="No trial classes yet">
             Add what a family books — for example “Kids beginner trial”.
           </EmptyState>
         ) : (
-          <ul className="divide-y divide-border border-y border-border">
+          <ul className="divide-y divide-border rounded-lg border border-border bg-card px-4">
             {offerings.map((offering) => (
               <OfferingRow
                 key={offering.id}
                 offering={offering}
+                windows={sortByWeek(windows.filter((item) => item.offeringId === offering.id))}
                 onEdit={(button) => open(button, offering)}
+                onAddTime={(button) => openTime(button, { kind: "add", offeringId: offering.id })}
+                onOpenTime={(button, windowId) => openTime(button, { kind: "view", windowId })}
               />
             ))}
           </ul>
         )}
       </section>
-      <div>
-        <Button type="button" variant="outline" onClick={(event) => open(event.currentTarget)}>
-          Add a Trial Class
-        </Button>
-      </div>
       <Dialog
         open={editor !== null}
         onOpenChange={(isOpen) => {
@@ -111,7 +141,7 @@ export function OfferingsSection({ offerings }: { offerings: OfferingItem[] }) {
             const saved = savedId.current
               ? document
                   .getElementById(`offering-${savedId.current}`)
-                  ?.querySelector<HTMLButtonElement>("button")
+                  ?.querySelector<HTMLButtonElement>("button[data-edit]")
               : null;
             (saved ?? opener.current)?.focus();
           }}
@@ -139,16 +169,59 @@ export function OfferingsSection({ offerings }: { offerings: OfferingItem[] }) {
           ) : null}
         </DialogContent>
       </Dialog>
+      <Dialog
+        open={timeDialog !== null && (timeDialog.kind === "add" || !!viewedWindow)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setTimeDialog(null);
+        }}
+      >
+        <DialogContent
+          className="max-h-[90dvh] overflow-y-auto"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (opener.current?.isConnected) opener.current.focus();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{viewedWindow?.offeringName ?? "Add a class time"}</DialogTitle>
+            <DialogDescription>
+              {viewedWindow
+                ? `Every ${DAY_NAMES[viewedWindow.dayOfWeek]} · ${formatTimeRange(viewedWindow.startMinute, viewedWindow.durationMinutes)} · ${timezoneLabel}`
+                : "Choose the day and time this class meets each week."}
+            </DialogDescription>
+          </DialogHeader>
+          {viewedWindow ? <WindowDetails item={viewedWindow} /> : null}
+          {timeDialog?.kind === "add" ? (
+            <WindowForm
+              offerings={offerings.map(({ id, name, active }) => ({ id, name, active }))}
+              initialDay={1}
+              preferredOfferingId={timeDialog.offeringId}
+              timezoneLabel={timezoneLabel}
+              onCancel={() => setTimeDialog(null)}
+              onSuccess={(state) => {
+                setAnnouncement(state.message);
+                setTimeDialog(null);
+              }}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
 function OfferingRow({
   offering,
+  windows,
   onEdit,
+  onAddTime,
+  onOpenTime,
 }: {
   offering: OfferingItem;
+  windows: ScheduleWindowItem[];
   onEdit: (button: HTMLButtonElement) => void;
+  onAddTime: (button: HTMLButtonElement) => void;
+  onOpenTime: (button: HTMLButtonElement, windowId: string) => void;
 }) {
   const bookable = offering.active && offering.activeWindowCount > 0;
   return (
@@ -172,33 +245,19 @@ function OfferingRow({
           {offering.attire ? (
             <p className="text-xs text-muted-foreground">What to wear: {offering.attire}</p>
           ) : null}
-          {offering.active && offering.activeWindowCount === 0 ? (
-            <p className="text-xs text-pretty text-muted-foreground">
-              Offered, but not bookable yet — add a weekly class time.{" "}
-              <Link
-                href={`${sectionHref("schedule")}&offering=${encodeURIComponent(offering.id)}`}
-                className="underline-offset-4 hover:underline"
-              >
-                Add a class time
-              </Link>
-            </p>
-          ) : bookable ? (
-            <p className="text-xs text-muted-foreground">
-              {formatCount(offering.activeWindowCount, "weekly class time")} available to book
-            </p>
-          ) : offering.windowCount === 0 ? (
-            <p className="text-xs text-muted-foreground">No weekly class times yet.</p>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              Turned off, so its class times are not offered.
-            </p>
-          )}
+          <ClassTimes
+            offering={offering}
+            windows={windows}
+            onAddTime={onAddTime}
+            onOpenTime={onOpenTime}
+          />
         </div>
-        <div className="flex flex-wrap items-start gap-2 sm:justify-end">
+        <div className="flex flex-wrap items-start gap-2 sm:shrink-0 sm:flex-nowrap sm:justify-end">
           <Button
             type="button"
             variant="outline"
             size="sm"
+            data-edit=""
             onClick={(event) => onEdit(event.currentTarget)}
           >
             Edit
@@ -283,5 +342,69 @@ function OfferingForm({
         }
       />
     </form>
+  );
+}
+
+function sortByWeek(items: ScheduleWindowItem[]): ScheduleWindowItem[] {
+  const dayRank = (day: number) => WEEK_ORDER.indexOf(day as (typeof WEEK_ORDER)[number]);
+  return [...items].sort(
+    (a, b) => dayRank(a.dayOfWeek) - dayRank(b.dayOfWeek) || a.startMinute - b.startMinute,
+  );
+}
+
+/** A class and its weekly times sit together, the way owners describe their timetable. */
+function ClassTimes({
+  offering,
+  windows,
+  onAddTime,
+  onOpenTime,
+}: {
+  offering: OfferingItem;
+  windows: ScheduleWindowItem[];
+  onAddTime: (button: HTMLButtonElement) => void;
+  onOpenTime: (button: HTMLButtonElement, windowId: string) => void;
+}) {
+  return (
+    <div className="mt-1 flex flex-col gap-1.5">
+      {offering.active && offering.activeWindowCount === 0 ? (
+        <p className="text-xs text-pretty text-warning">
+          Offered, but families cannot book it until it has a weekly time.
+        </p>
+      ) : !offering.active && windows.length > 0 ? (
+        <p className="text-xs text-muted-foreground">
+          Not offered, so these times are hidden from families.
+        </p>
+      ) : null}
+      <ul aria-label={`Weekly times for ${offering.name}`} className="flex flex-wrap gap-1.5">
+        {windows.map((item) => (
+          <li key={item.id}>
+            <Button
+              type="button"
+              variant={item.active ? "outline" : "ghost"}
+              size="sm"
+              onClick={(event) => onOpenTime(event.currentTarget, item.id)}
+            >
+              <span className="tabular-nums">
+                {DAY_NAMES[item.dayOfWeek]?.slice(0, 3)} {formatMinutes(item.startMinute)}
+              </span>
+              <span className="sr-only">
+                , {item.active ? formatCount(item.capacity, "spot") : "turned off"}
+              </span>
+            </Button>
+          </li>
+        ))}
+        <li>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={(event) => onAddTime(event.currentTarget)}
+          >
+            <Plus aria-hidden="true" />
+            Add a class time
+          </Button>
+        </li>
+      </ul>
+    </div>
   );
 }
