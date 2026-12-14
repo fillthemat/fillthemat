@@ -188,7 +188,7 @@ export function ProfileSection({
           rows={3}
           maxLength={LIMITS.trialGuidance}
           control={control}
-          helper="Class-specific clothing belongs in Trial classes."
+          helper="Class-specific clothing belongs in Classes."
           placeholder="Arrive 10 minutes early, check in at the front desk, parents watch from the benches…"
         />
       </FieldGroup>

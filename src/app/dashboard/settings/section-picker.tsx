@@ -3,7 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useId } from "react";
 import { NativeSelect } from "@/components/ui/native-select";
-import { isSectionId, SECTION_GROUPS, sectionHref, type SectionId, SECTIONS } from "./sections";
+import {
+  isSectionId,
+  NAV_SECTIONS,
+  navSection,
+  SECTION_GROUPS,
+  sectionHref,
+  type SectionId,
+} from "./sections";
 
 /**
  * Wide screens list the settings categories under Settings in the dashboard
@@ -20,7 +27,7 @@ export function SectionPicker({ active }: { active: SectionId }) {
       </label>
       <NativeSelect
         id={id}
-        value={active}
+        value={navSection(active)}
         onChange={(event) => {
           const next = event.target.value;
           if (isSectionId(next)) router.push(sectionHref(next));
@@ -28,7 +35,7 @@ export function SectionPicker({ active }: { active: SectionId }) {
       >
         {SECTION_GROUPS.map((group) => (
           <optgroup key={group.id} label={group.label}>
-            {SECTIONS.filter((section) => section.group === group.id).map((section) => (
+            {NAV_SECTIONS.filter((section) => section.group === group.id).map((section) => (
               <option key={section.id} value={section.id}>
                 {section.label}
               </option>

@@ -5,11 +5,12 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import {
+  NAV_SECTIONS,
+  navSection,
   resolveSection,
   SECTION_GROUPS,
   sectionHref,
   type SectionId,
-  SECTIONS,
 } from "@/app/dashboard/settings/sections";
 import { SignOutButton } from "@/components/sign-out-button";
 import { cn } from "@/lib/utils";
@@ -102,7 +103,7 @@ export function DashboardNav({ schoolName, email }: { schoolName: string; email:
 
 function ActiveSettingsSubnav() {
   const section = useSearchParams().get("section");
-  return <SettingsSubnav active={resolveSection(section)} />;
+  return <SettingsSubnav active={navSection(resolveSection(section))} />;
 }
 
 /**
@@ -119,7 +120,7 @@ function SettingsSubnav({ active }: { active: SectionId | null }) {
         <div key={group.id} className="flex flex-col gap-0.5">
           <p className="px-2 pb-0.5 text-xs text-muted-foreground">{group.label}</p>
           <ul className="flex flex-col gap-0.5">
-            {SECTIONS.filter((section) => section.group === group.id).map((section) => {
+            {NAV_SECTIONS.filter((section) => section.group === group.id).map((section) => {
               const current = section.id === active;
               return (
                 <li key={section.id}>

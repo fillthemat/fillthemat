@@ -23,11 +23,16 @@ export type SectionMeta = {
   /** One line under the heading that says what the section controls. */
   description: string;
   group: SectionGroup;
+  /**
+   * Set when this section is another view of a sidebar entry, such as the week
+   * view of Classes. The sidebar lists only the parent.
+   */
+  navParent?: SectionId;
 };
 
 export const SECTION_GROUPS: readonly { id: SectionGroup; label: string }[] = [
   { id: "school", label: "Your school" },
-  { id: "classes", label: "Classes" },
+  { id: "classes", label: "Classes and pricing" },
   { id: "agent", label: "Agent" },
   { id: "channels", label: "Channels" },
 ];
@@ -56,17 +61,18 @@ export const SECTIONS: readonly SectionMeta[] = [
   },
   {
     id: "offerings",
-    label: "Trial classes",
-    title: "Trial classes",
-    description: "The classes families can try, who each one is for and what to wear.",
+    label: "Classes",
+    title: "Classes",
+    description: "The trial classes families can book, who each one is for and when it runs.",
     group: "classes",
   },
   {
     id: "schedule",
-    label: "Schedule",
-    title: "Weekly schedule",
-    description: "The weekly times each trial class can be booked.",
+    label: "Classes",
+    title: "Classes",
+    description: "The trial classes families can book, who each one is for and when it runs.",
     group: "classes",
+    navParent: "offerings",
   },
   {
     id: "pricing",
@@ -97,6 +103,16 @@ export const SECTIONS: readonly SectionMeta[] = [
     group: "channels",
   },
 ] as const;
+
+/** Sections listed in the sidebar; extra views of an entry are left out. */
+export const NAV_SECTIONS: readonly SectionMeta[] = SECTIONS.filter(
+  (section) => !section.navParent,
+);
+
+/** The sidebar entry that should look selected for a section. */
+export function navSection(id: SectionId): SectionId {
+  return sectionMeta(id).navParent ?? id;
+}
 
 export function groupLabel(id: SectionGroup): string {
   return SECTION_GROUPS.find((group) => group.id === id)?.label ?? "";

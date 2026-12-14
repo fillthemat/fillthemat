@@ -28,6 +28,7 @@ import { WeeklyCalendar } from "./weekly-calendar";
 
 export type ScheduleWindowItem = {
   id: string;
+  offeringId: string;
   offeringName: string;
   offeringActive: boolean;
   dayOfWeek: number;
@@ -160,7 +161,7 @@ export function ScheduleSection({
   );
 }
 
-function WindowForm({
+export function WindowForm({
   offerings,
   initialDay,
   preferredOfferingId,
@@ -267,7 +268,7 @@ function WindowForm({
   );
 }
 
-function WindowDetails({ item }: { item: ScheduleWindowItem }) {
+export function WindowDetails({ item }: { item: ScheduleWindowItem }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1.5">
