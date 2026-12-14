@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { ContinueWithFacebook } from "@/components/continue-with-facebook";
 import { ContinueWithGoogle } from "@/components/continue-with-google";
 import { SiteFooter } from "@/components/site-footer";
 import { getCurrentSchool } from "@/lib/auth/current-school";
@@ -41,7 +42,13 @@ export default async function HomePage({
           The assistant answers questions about classes, offers trial times and sends confirmations
           and reminders.
         </p>
-        <ContinueWithGoogle />
+        <div className="flex flex-col items-start gap-3">
+          <ContinueWithFacebook />
+          <div className="flex items-center gap-3 text-xs text-page-500">
+            or
+            <ContinueWithGoogle />
+          </div>
+        </div>
       </main>
       <SiteFooter />
     </>

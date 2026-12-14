@@ -24,8 +24,8 @@ export default function PrivacyPage() {
       <h2>What we collect</h2>
       <ul>
         <li>
-          School accounts: your name and email from Google sign-in, and the school details you
-          enter, such as schedule, pricing, FAQs and branding.
+          School accounts: your name and email from Google or Facebook sign-in, and the school
+          details you enter, such as schedule, pricing, FAQs and branding.
         </li>
         <li>
           Prospects: messages you send to a school through the web chat or WhatsApp, your WhatsApp
@@ -68,7 +68,7 @@ export default function PrivacyPage() {
         <li>Langfuse to monitor the quality of the assistant&apos;s answers</li>
         <li>Resend to send booking emails</li>
         <li>Cloudflare Turnstile to block bots</li>
-        <li>Google for account sign-in</li>
+        <li>Google and Meta (Facebook) for account sign-in</li>
       </ul>
       <p>Some of these providers process data outside Canada, including in the United States.</p>
 
