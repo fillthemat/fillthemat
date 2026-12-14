@@ -21,6 +21,9 @@ import { WebsiteImportSection } from "./sections/website-import-section";
 import { WhatsAppSection } from "./sections/whatsapp-section";
 import { SettingsShell } from "./settings-shell";
 
+// Reading a school website runs several model steps inside a server action.
+export const maxDuration = 300;
+
 export default async function SettingsPage({
   searchParams,
 }: {

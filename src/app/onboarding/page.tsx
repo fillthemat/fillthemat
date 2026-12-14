@@ -5,6 +5,8 @@ import { listTimezones } from "@/lib/timezones";
 import { OnboardingForm } from "./onboarding-form";
 
 export const dynamic = "force-dynamic";
+// Reading a school website runs several model steps inside a server action.
+export const maxDuration = 300;
 
 export default async function OnboardingPage({
   searchParams,

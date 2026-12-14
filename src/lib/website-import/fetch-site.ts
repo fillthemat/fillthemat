@@ -8,9 +8,29 @@ const MAX_PAGE_BYTES = 1_500_000;
 const MAX_REDIRECTS = 4;
 const PAGE_TIMEOUT_MS = 8_000;
 
-/** Links whose URL or text suggests school facts, highest value first. */
-const USEFUL_LINK =
-  /schedule|timetable|class|program|pricing|price|rates|membership|tuition|fees|faq|question|contact|location|about|kids|adult|trial|free/i;
+const MAX_SITEMAP_LINKS = 300;
+
+/**
+ * Words in a link's text or address that suggest school facts, in English,
+ * Spanish, Portuguese, French, German, Italian, Dutch and Japanese. Used when
+ * no model picks the links, and to order the candidates a model sees.
+ */
+const USEFUL_LINK = new RegExp(
+  [
+    "schedule|timetable|class|program|pricing|price|rates|membership|tuition|fees|faq|question|contact|location|about|kids|adult|trial|free",
+    "horario|clases|programa|precio|tarifa|cuota|membres[ií]a|preguntas|contacto|ubicaci[oó]n|nosotros|ni[nñ]os|adultos|prueba|gratis",
+    "hor[aá]rio|aulas|pre[cç]o|planos|mensalidade|perguntas|contato|sobre|crian[cç]as|experimental",
+    "horaires|cours|tarif|prix|abonnement|questions|nous|enfants|essai|gratuit",
+    "stundenplan|kurse|trainingszeiten|preise|beitr[aä]ge|mitgliedschaft|fragen|kontakt|[uü]ber-uns|kinder|erwachsene|probetraining",
+    "orari|corsi|prezzi|tariffe|domande|contatti|chi-siamo|bambini|adulti|prova",
+    "rooster|lessen|prijzen|tarieven|vragen|over-ons|volwassenen|proefles",
+    "スケジュール|時間割|クラス|料金|月謝|よくある質問|お問い合わせ|アクセス|キッズ|体験",
+  ].join("|"),
+  "i",
+);
+
+/** A same-site page the site links to or lists in its sitemap. */
+export type CandidateLink = { url: string; text: string };
 
 export type FetchSiteFailure = "invalid_url" | "blocked_address" | "unreachable" | "not_html";
 
@@ -22,7 +42,7 @@ export class FetchSiteError extends Error {
 
 export type Lookup = (hostname: string) => Promise<{ address: string }[]>;
 
-const defaultLookup: Lookup = (hostname) => dnsLookup(hostname, { all: true });
+export const defaultLookup: Lookup = (hostname) => dnsLookup(hostname, { all: true });
 
 /** Accepts what an owner types, e.g. `tigerdojo.com`, and returns an http(s) URL. */
 export function normalizeSiteUrl(input: string): URL | null {
@@ -92,8 +112,13 @@ async function readCapped(response: Response): Promise<string> {
   return new TextDecoder().decode(Buffer.concat(chunks).subarray(0, MAX_PAGE_BYTES));
 }
 
-/** Fetches one HTML page, re-checking the address on every redirect hop. */
-async function fetchPage(start: URL, fetcher: Fetcher, lookup: Lookup): Promise<ParsedPage> {
+/** Fetches one document, re-checking the address on every redirect hop. */
+async function fetchDocument(
+  start: URL,
+  fetcher: Fetcher,
+  lookup: Lookup,
+  accept: string,
+): Promise<{ url: URL; type: string; body: string }> {
   let url = start;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     await assertPublicHost(url, lookup);
@@ -103,7 +128,7 @@ async function fetchPage(start: URL, fetcher: Fetcher, lookup: Lookup): Promise<
         redirect: "manual",
         signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
         headers: {
-          accept: "text/html,application/xhtml+xml",
+          accept,
           "user-agent": "Mozilla/5.0 (compatible; FillthematSettingsImport/1.0)",
         },
       });
@@ -118,30 +143,99 @@ async function fetchPage(start: URL, fetcher: Fetcher, lookup: Lookup): Promise<
       continue;
     }
     if (!response.ok) throw new FetchSiteError("unreachable");
-    const type = response.headers.get("content-type") ?? "";
-    if (type && !/html/i.test(type)) throw new FetchSiteError("not_html");
-    return parsePage(await readCapped(response), url.toString());
+    return {
+      url,
+      type: response.headers.get("content-type") ?? "",
+      body: await readCapped(response),
+    };
   }
   throw new FetchSiteError("unreachable");
 }
 
-/** Picks same-site links worth reading, in order of likely usefulness. */
-export function pickFollowUpLinks(home: ParsedPage, limit: number): string[] {
+export async function fetchPage(start: URL, fetcher: Fetcher, lookup: Lookup): Promise<ParsedPage> {
+  const document = await fetchDocument(start, fetcher, lookup, "text/html,application/xhtml+xml");
+  if (document.type && !/html/i.test(document.type)) throw new FetchSiteError("not_html");
+  return parsePage(document.body, document.url.toString());
+}
+
+export function sameSite(a: URL, b: URL): boolean {
+  return a.hostname.replace(/^www\./, "") === b.hostname.replace(/^www\./, "");
+}
+
+function readable(value: string): string {
+  try {
+    return decodeURI(value);
+  } catch {
+    return value;
+  }
+}
+
+function locations(xml: string): string[] {
+  return [...xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]\s]+)/gi)].flatMap((match) =>
+    match[1] ? [match[1].replace(/&amp;/g, "&")] : [],
+  );
+}
+
+/** Same-site page URLs from /sitemap.xml, following one level of sitemap index. */
+export async function fetchSitemapLinks(
+  home: URL,
+  fetcher: Fetcher,
+  lookup: Lookup,
+): Promise<CandidateLink[]> {
+  const read = async (url: URL) => {
+    try {
+      const document = await fetchDocument(url, fetcher, lookup, "application/xml,text/xml");
+      return /<(urlset|sitemapindex)\b/i.test(document.body) ? document.body : "";
+    } catch {
+      return "";
+    }
+  };
+  const root = await read(new URL("/sitemap.xml", home));
+  let xml = root;
+  if (/<sitemapindex\b/i.test(root)) {
+    // Page sitemaps first; post, product and tag sitemaps rarely hold school facts.
+    const children = locations(root)
+      .flatMap((loc) => normalizeSiteUrl(loc) ?? [])
+      .filter((url) => sameSite(url, home))
+      .sort((a, b) => Number(/page/i.test(b.pathname)) - Number(/page/i.test(a.pathname)))
+      .slice(0, 2);
+    xml = (await Promise.all(children.map(read))).join("\n");
+  }
+  return locations(xml)
+    .flatMap((loc) => normalizeSiteUrl(loc) ?? [])
+    .filter((url) => sameSite(url, home))
+    .slice(0, MAX_SITEMAP_LINKS)
+    .map((url) => ({
+      url: url.toString(),
+      text: readable(url.pathname)
+        .replace(/[/_-]+/g, " ")
+        .trim(),
+    }));
+}
+
+function isUseful({ url, text }: CandidateLink): boolean {
+  return USEFUL_LINK.test(readable(url)) || USEFUL_LINK.test(text);
+}
+
+/** Links from the page and the sitemap, deduplicated, keyword matches first. */
+export function candidateLinks(home: ParsedPage, sitemap: CandidateLink[]): CandidateLink[] {
   const homeKey = home.url.replace(/\/$/, "");
-  return home.links
-    .filter(({ url, text }) => {
-      if (url.replace(/\/$/, "") === homeKey) return false;
-      if (/\.(pdf|jpe?g|png|gif|webp|svg|zip|mp4)(\?|$)/i.test(url)) return false;
-      return USEFUL_LINK.test(url) || USEFUL_LINK.test(text);
-    })
-    .map(({ url }) => url)
-    .slice(0, limit);
+  const seen = new Map<string, CandidateLink>();
+  for (const link of [...home.links, ...sitemap]) {
+    const key = link.url.replace(/\/$/, "");
+    if (key === homeKey || seen.has(key)) continue;
+    if (/\.(pdf|jpe?g|png|gif|webp|svg|zip|mp4|xml)(\?|$)/i.test(link.url)) continue;
+    seen.set(key, link);
+  }
+  const links = [...seen.values()];
+  return [...links.filter(isUseful), ...links.filter((link) => !isUseful(link))];
 }
 
 /**
- * Reads a school's public site: the page the owner gave plus a few linked
- * pages that look like schedule, pricing, FAQ or contact pages. Only public
- * addresses are fetched, and each page is size- and time-capped.
+ * Reads a school's public site without a model: the page the owner gave plus a few pages
+ * that look like schedule, pricing, FAQ or contact pages, found from its
+ * links and sitemap. Only public addresses are fetched, and each page is
+ * size- and time-capped.
  */
 export async function fetchSchoolSite(
   input: string,
@@ -150,11 +244,19 @@ export async function fetchSchoolSite(
   const start = normalizeSiteUrl(input);
   if (!start) throw new FetchSiteError("invalid_url");
   const home = await fetchPage(start, fetcher, lookup);
+  const candidates = candidateLinks(
+    home,
+    await fetchSitemapLinks(new URL(home.url), fetcher, lookup),
+  );
   const others = await Promise.allSettled(
-    pickFollowUpLinks(home, MAX_PAGES - 1).flatMap((link) => {
-      const url = normalizeSiteUrl(link);
-      return url ? [fetchPage(url, fetcher, lookup)] : [];
-    }),
+    // Without a model, keyword matches in page order decide which pages to read.
+    candidates
+      .filter(isUseful)
+      .slice(0, MAX_PAGES - 1)
+      .flatMap(({ url: link }) => {
+        const url = normalizeSiteUrl(link);
+        return url ? [fetchPage(url, fetcher, lookup)] : [];
+      }),
   );
   return {
     url: home.url,

@@ -57,7 +57,7 @@ All optional. The app degrades cleanly without them.
 | Real WhatsApp sends          | Set `WHATSAPP_SYSTEM_USER_TOKEN` (and optionally `WHATSAPP_APP_SECRET` / `WHATSAPP_VERIFY_TOKEN`)                                                    | Webhook + worker use dev-stub values; outbound send is a no-op log                                                                                                                                                  |
 | Langfuse traces of each turn | Set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` (plus `LANGFUSE_BASE_URL` outside the EU region) for a Langfuse project of your own              | Nothing is traced or exported                                                                                                                                                                                       |
 
-Settings → From website (and the website field in onboarding) uses the same model to read a school's site. Without a Gateway token it suggests only machine-readable facts such as schema.org details, `og:site_name`, `theme-color` and the logo.
+Settings → From website (and the website field in onboarding) uses the same model as a browsing agent: it opens pages of the school's site through a guarded fetcher and fills in a draft for review. Without a Gateway token, a keyword pass picks pages and only machine-readable facts (schema.org details, `og:site_name`, `theme-color`, the logo) are suggested.
 
 `bun run build` / `bun run start` also load `.env.production.local`; if that file holds the production Langfuse keys, a local production server traces to production Langfuse.
 

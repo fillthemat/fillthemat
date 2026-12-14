@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchSchoolSite, FetchSiteError, isPublicAddress, normalizeSiteUrl } from "./fetch-site";
+import {
+  candidateLinks,
+  fetchSchoolSite,
+  FetchSiteError,
+  fetchSitemapLinks,
+  isPublicAddress,
+  normalizeSiteUrl,
+} from "./fetch-site";
+import { parsePage } from "./html";
 
 const publicLookup = async () => [{ address: "93.184.216.34" }];
 
@@ -98,5 +106,44 @@ describe("fetchSchoolSite", () => {
     await expect(
       fetchSchoolSite("tigerdojo.com/menu.pdf", { fetcher, lookup: publicLookup }),
     ).rejects.toEqual(new FetchSiteError("not_html"));
+  });
+});
+
+describe("candidateLinks", () => {
+  it("puts keyword matches in any listed language first and skips files", () => {
+    const home = parsePage(
+      `<a href="/blog">Blog</a><a href="/stundenplan">Trainingszeiten</a><a href="/menu.pdf">Menü</a>
+       <a href="/%E6%96%99%E9%87%91">料金</a>`,
+      "https://dojo.de/",
+    );
+    expect(
+      candidateLinks(home, [{ url: "https://dojo.de/preise", text: "preise" }]).map(
+        ({ url }) => url,
+      ),
+    ).toEqual([
+      "https://dojo.de/stundenplan",
+      "https://dojo.de/%E6%96%99%E9%87%91",
+      "https://dojo.de/preise",
+      "https://dojo.de/blog",
+    ]);
+  });
+});
+
+describe("fetchSitemapLinks", () => {
+  it("follows a sitemap index to its page sitemap and keeps same-site pages", async () => {
+    const docs: Record<string, string> = {
+      "https://dojo.com/sitemap.xml": `<sitemapindex><sitemap><loc>https://dojo.com/post-sitemap.xml</loc></sitemap><sitemap><loc>https://dojo.com/page-sitemap.xml</loc></sitemap></sitemapindex>`,
+      "https://dojo.com/page-sitemap.xml": `<urlset><url><loc><![CDATA[https://dojo.com/kids-classes/]]></loc></url><url><loc>https://other.com/x</loc></url></urlset>`,
+      "https://dojo.com/post-sitemap.xml": `<urlset><url><loc>https://dojo.com/news/1</loc></url></urlset>`,
+    };
+    const fetcher = vi.fn(async (input: RequestInfo | URL) =>
+      html(docs[String(input)] ?? "", { headers: { "content-type": "application/xml" } }),
+    );
+    const links = await fetchSitemapLinks(new URL("https://dojo.com/"), fetcher, publicLookup);
+    expect(links.map(({ url }) => url)).toEqual([
+      "https://dojo.com/kids-classes/",
+      "https://dojo.com/news/1",
+    ]);
+    expect(links[0]?.text).toBe("kids classes");
   });
 });
