@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { SignOutButton } from "@/components/sign-out-button";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
@@ -16,7 +17,7 @@ function isActive(pathname: string, href: string, match: "exact" | "prefix") {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function DashboardNav({ schoolName }: { schoolName: string }) {
+export function DashboardNav({ schoolName, email }: { schoolName: string; email: string }) {
   const pathname = usePathname();
 
   return (
@@ -43,6 +44,12 @@ export function DashboardNav({ schoolName }: { schoolName: string }) {
           })}
         </ul>
       </nav>
+      <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-2 md:mt-auto md:flex-col md:items-start md:px-4 md:py-4">
+        <p className="min-w-0 truncate text-xs text-muted-foreground" title={email}>
+          {email}
+        </p>
+        <SignOutButton />
+      </div>
     </header>
   );
 }
