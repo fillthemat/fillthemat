@@ -38,6 +38,7 @@ export function WebsiteImportSection({ current }: { current: CurrentSettings }) 
   const [review, setReview] = useState<ImportReview | null>(null);
   const [state, setState] = useState<SettingsFormState>(IDLE_STATE);
   const [failures, setFailures] = useState<string[]>([]);
+  const [scannedUrl, setScannedUrl] = useState("");
   const [pending, startTransition] = useTransition();
 
   const showDraft = (url: string, draft: SiteDraft) => {
@@ -52,6 +53,7 @@ export function WebsiteImportSection({ current }: { current: CurrentSettings }) 
     sessionStorage.removeItem(ONBOARDING_DRAFT_KEY);
     try {
       const { url, draft } = JSON.parse(stored) as { url: string; draft: SiteDraft };
+      setScannedUrl(url);
       setReview(buildImportReview(draft, url, current));
     } catch {
       // A stale or edited value: the owner can scan again.
@@ -105,7 +107,9 @@ export function WebsiteImportSection({ current }: { current: CurrentSettings }) 
       </Callout>
 
       <WebsiteScanField
-        defaultUrl={current.website}
+        // Remount when a save or an onboarding scan supplies the address.
+        key={current.website || scannedUrl}
+        defaultUrl={current.website || scannedUrl}
         scan={scanWebsiteAction}
         onScanned={({ url, draft }) => showDraft(url, draft)}
         buttonLabel={review ? "Scan Again" : "Read My Website"}

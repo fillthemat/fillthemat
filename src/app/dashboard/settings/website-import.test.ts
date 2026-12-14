@@ -94,3 +94,22 @@ it("offers only new trial classes and questions, within the FAQ limit", () => {
   ]);
   expect(review.skipped).toEqual({ offerings: 1, faqs: 1 });
 });
+
+it("hides suggestions that only differ in formatting, and pre-ticks a country over the default", () => {
+  const review = buildImportReview(
+    {
+      ...EMPTY_DRAFT,
+      phone: "647-269-8466",
+      address: "295 College St Level B",
+      country: "CA",
+    },
+    "https://www.openmat.ca/",
+    {
+      ...current,
+      website: "https://openmat.ca",
+      phone: "(647) 269-8466",
+      address: "295 College St, Level B",
+    },
+  );
+  expect(review.fields.map(({ key, selected }) => [key, selected])).toEqual([["country", true]]);
+});

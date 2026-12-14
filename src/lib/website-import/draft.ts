@@ -239,7 +239,8 @@ export function sanitizeDraft(draft: SiteDraft): SiteDraft {
   return {
     name: clean(draft.name, 200),
     phone: clean(draft.phone, 64),
-    address: clean(draft.address),
+    // Sites often break an address over lines; the setting is one line.
+    address: clean(draft.address?.replace(/\s*\n\s*/g, ", ")),
     city: clean(draft.city, 200),
     country: country && /^[A-Z]{2}$/.test(country) ? country : null,
     timezone: timezone && isValidTimezone(timezone) ? timezone : null,

@@ -93,6 +93,23 @@ function key(value: string): string {
     .trim();
 }
 
+/** Hides suggestions that differ only in punctuation, case or phone formatting. */
+function sameValue(field: ImportFieldKey, a: string, b: string): boolean {
+  if (field === "phone") {
+    const digits = (value: string) => value.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+    return digits(a) === digits(b);
+  }
+  if (field === "website") {
+    const site = (value: string) =>
+      value
+        .toLowerCase()
+        .replace(/^https?:\/\/(www\.)?/, "")
+        .replace(/\/+$/, "");
+    return site(a) === site(b);
+  }
+  return key(a) === key(b);
+}
+
 function suggestedValue(field: ImportFieldKey, draft: SiteDraft, url: string): string | null {
   if (field === "website") return url;
   return draft[field];
@@ -112,13 +129,14 @@ export function buildImportReview(
     if (field.key === "timezone" && current.published) continue;
     const suggested = clip(suggestedValue(field.key, draft, url), field.max);
     const existing = current[field.key].trim();
-    if (!suggested || suggested.toLowerCase() === existing.toLowerCase()) continue;
+    if (!suggested || sameValue(field.key, suggested, existing)) continue;
     fields.push({
       key: field.key,
       label: field.label,
       current: existing,
       suggested,
-      selected: existing === "",
+      // New schools start as "US" without the owner choosing it.
+      selected: existing === "" || (field.key === "country" && existing === "US"),
     });
   }
 

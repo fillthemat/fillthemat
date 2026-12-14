@@ -52,7 +52,8 @@ export function WebsiteScanField({
         <Input
           id={id}
           name={name}
-          type="url"
+          // Not type="url": owners type "tigerdojo.com", which would block the onboarding form.
+          type="text"
           inputMode="url"
           autoComplete="url"
           spellCheck={false}
