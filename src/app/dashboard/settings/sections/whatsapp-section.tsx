@@ -25,6 +25,10 @@ const signupEvent = z.object({
   data: z.object({ waba_id: z.string(), phone_number_id: z.string() }).partial().optional(),
 });
 type Attempt = { code?: string; wabaId?: string; phoneNumberId?: string; submitted?: boolean };
+// Meta posts the signup result before the login callback runs. If it has not
+// arrived shortly after, Meta skipped the WhatsApp steps (e.g. the app cannot
+// onboard businesses yet), so stop waiting instead of hanging on "popup".
+const SIGNUP_RESULT_GRACE_MS = 5_000;
 
 export function WhatsAppSection({
   appId,
@@ -54,12 +58,15 @@ export function WhatsAppSection({
   const [pending, startTransition] = useTransition();
   const attempt = useRef<Attempt | null>(null);
 
-  function failPopup(state: "cancelled" | "popup-failed") {
+  function failPopup(state: "cancelled" | "popup-failed", reason?: string) {
     if (!attempt.current || attempt.current.submitted) return;
     attempt.current = null;
     setBusy(false);
     setMessage(
-      state === "cancelled" ? "Signup cancelled. You can retry." : "Popup failed. Please retry.",
+      reason ??
+        (state === "cancelled"
+          ? "Signup cancelled. You can retry."
+          : "Popup failed. Please retry."),
     );
     startTransition(async () => {
       try {
@@ -140,9 +147,20 @@ export function WhatsAppSection({
         (response) => {
           if (attempt.current !== current || current.submitted) return;
           const code = response.authResponse?.code;
+          window.setTimeout(() => {
+            if (attempt.current !== current || current.submitted) return;
+            if (code) {
+              failPopup(
+                "popup-failed",
+                "Meta closed without connecting a WhatsApp number. Please retry.",
+              );
+            } else {
+              failPopup("cancelled");
+            }
+          }, SIGNUP_RESULT_GRACE_MS);
           // CANCEL/ERROR messages carry the reason; the login callback does not.
           if (!code) return;
-          attempt.current.code = code;
+          current.code = code;
           completeIfReady();
         },
         {

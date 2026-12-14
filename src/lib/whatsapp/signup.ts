@@ -5,6 +5,7 @@ import type { Fetcher } from "@/lib/fetcher";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { whatsappApiVersion, whatsappAppId, whatsappGraphBase } from "./config";
 import { decryptWhatsAppSecret, encryptWhatsAppSecret } from "./encryption";
+import { provisionUtilityTemplates } from "./template-provisioning";
 
 const providerId = z.string().regex(/^\d+$/).max(100);
 export const signupInput = z.object({
@@ -70,6 +71,7 @@ const defaultDependencies = {
       .throwOnError();
   },
   setState: setWhatsAppSignupState,
+  provisionTemplates: (wabaId: string, token: string) => provisionUtilityTemplates(wabaId, token),
   save: async (schoolId: string, connection: RegisteredConnection) => {
     await createAdminClient()
       .rpc("finish_whatsapp_signup", {
@@ -178,6 +180,18 @@ export async function completeSignup(
       encryptedToken,
       encryptedPin,
     });
+    // The connection is live; missing templates only affect confirmations, so log and continue.
+    try {
+      const templates = await dependencies.provisionTemplates(parsed.data.wabaId, token);
+      const failed = templates.filter((template) => !template.ok);
+      if (failed.length > 0) {
+        console.error(
+          JSON.stringify({ event: "whatsapp_template_provisioning_failed", schoolId, failed }),
+        );
+      }
+    } catch {
+      console.error(JSON.stringify({ event: "whatsapp_template_provisioning_failed", schoolId }));
+    }
     return { ok: true };
   } catch {
     const code = `${step}_failed`;
