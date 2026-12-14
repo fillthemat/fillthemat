@@ -39,3 +39,11 @@ test("overview metrics use honest labels and drill-downs", async ({ page }) => {
   await expect(page.getByText("Chat-assisted bookings", { exact: true })).toBeVisible();
   await expect(page.getByText(/recorded booking-confirmation events/i)).toBeVisible();
 });
+
+test("owners can sign out from the dashboard", async ({ page }) => {
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.waitForURL(/\/sign-in/);
+  await page.goto("/dashboard");
+  await page.waitForURL(/\/sign-in/);
+});

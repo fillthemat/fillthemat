@@ -4,7 +4,7 @@ import { requireSchool } from "@/lib/auth/current-school";
 export const dynamic = "force-dynamic";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { school } = await requireSchool();
+  const { user, school } = await requireSchool();
 
   return (
     <div className="dashboard flex min-h-dvh flex-col md:flex-row">
@@ -14,7 +14,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       >
         Skip to content
       </a>
-      <DashboardNav schoolName={school.name} />
+      <DashboardNav schoolName={school.name} email={user.email} />
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col p-4 md:p-6">{children}</div>
     </div>
   );
