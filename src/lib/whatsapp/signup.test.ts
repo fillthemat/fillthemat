@@ -29,6 +29,7 @@ function setup(failedStep = -1) {
     persistSecrets: vi.fn().mockResolvedValue(undefined),
     setState: vi.fn().mockResolvedValue(undefined),
     save: vi.fn().mockResolvedValue(undefined),
+    provisionTemplates: vi.fn().mockResolvedValue([]),
   };
 }
 
@@ -58,6 +59,7 @@ it("exchanges the code, reads the number, subscribes, registers and atomically s
   });
   expect(fetchCall.mock.calls[2]?.[0]).toContain("/456/subscribed_apps");
   expect(fetchCall.mock.calls[3]?.[0]).toContain("/123/register");
+  expect(dependencies.provisionTemplates).toHaveBeenCalledWith("456", "business-token");
   expect(JSON.parse(String(fetchCall.mock.calls[3]?.[1]?.body))).toEqual({
     messaging_product: "whatsapp",
     pin: expect.stringMatching(/^\d{6}$/),
@@ -221,4 +223,17 @@ it("returns the original failure when cleanup also fails and logs only Graph cod
   } finally {
     log.mockRestore();
   }
+});
+
+it("stays live when template provisioning fails", async () => {
+  const dependencies = setup();
+  dependencies.provisionTemplates.mockRejectedValue(new Error("graph down"));
+  expect(await completeSignup("school", input, dependencies)).toEqual({ ok: true });
+  expect(dependencies.setState).not.toHaveBeenCalled();
+});
+
+it("does not provision templates when signup fails", async () => {
+  const dependencies = setup(3);
+  await completeSignup("school", input, dependencies);
+  expect(dependencies.provisionTemplates).not.toHaveBeenCalled();
 });
