@@ -93,3 +93,17 @@ it("prefers the primary draft and fills gaps from the fallback", () => {
   expect(merged.pricing).toBe("Kids: $120/month");
   expect(merged.faqs).toEqual([{ question: "Q?", answer: "A" }]);
 });
+
+it("trims marketing titles off names and ignores white or black theme colours", () => {
+  const page = parsePage(
+    `<meta property="og:site_name" content="Tribu Athletic Jiu Jitsu Club — Jiu Jitsu Retreats | Tribu">
+     <meta name="theme-color" content="#ffffff">
+     <img alt="instagram logo" src="/ig.svg"><img alt="logo" src="/logo-small.png">`,
+    "https://tribu.example/",
+  );
+  expect(structuredDraft([page])).toMatchObject({
+    name: "Tribu Athletic Jiu Jitsu Club",
+    primaryColor: null,
+    logoUrl: "https://tribu.example/logo-small.png",
+  });
+});

@@ -8,6 +8,7 @@ import {
   type CandidateLink,
   candidateLinks,
   defaultLookup,
+  fetchImage,
   fetchPage,
   fetchSchoolSite,
   FetchSiteError,
@@ -24,11 +25,14 @@ export type { SiteDraft } from "./draft";
 export const AGENT_PAGE_BUDGET = 8;
 const PAGE_CHARS = 12_000;
 const LINKS_SHOWN = 80;
+/** Timetable or price-list pictures the agent may look at. */
+export const AGENT_IMAGE_BUDGET = 3;
 
 const INSTRUCTIONS = `You fill in a martial arts school's booking-assistant settings from its public website.
 You start on the page the owner gave. Use open_page to read other pages of the same site that are likely to hold
 the class schedule, programs, prices, FAQs, location or contact details. Pages may be in any language.
 Open only pages you expect to help, at most ${AGENT_PAGE_BUDGET}, and stop once you have what the site offers.
+Some schools post their timetable or prices as a picture: use view_image on an image a page lists (at most ${AGENT_IMAGE_BUDGET}).
 The school owner reviews every value before anything is saved, so:
 - Use only facts the pages state. Never guess prices, ages, times or policies. Use null or an empty list when the site does not say.
 - Keep the owner's wording where you can, in the site's language; shorten long marketing copy.
@@ -52,7 +56,8 @@ function describePage(page: ParsedPage, links: CandidateLink[]): string {
     .slice(0, LINKS_SHOWN)
     .map(({ url, text }) => `- ${url}${text ? ` (${text})` : ""}`)
     .join("\n");
-  return `<page url="${page.url}" title="${page.title ?? ""}">\n${page.text.slice(0, PAGE_CHARS)}\n</page>\n<links>\n${linkList}\n</links>`;
+  const images = page.infoImages.map(({ url, alt }) => `- ${url}${alt ? ` (${alt})` : ""}`);
+  return `<page url="${page.url}" title="${page.title ?? ""}">\n${page.text.slice(0, PAGE_CHARS)}\n</page>\n<links>\n${linkList}\n</links>${images.length > 0 ? `\n<images>\n${images.join("\n")}\n</images>` : ""}`;
 }
 
 function hasAnything(draft: SiteDraft): boolean {
@@ -80,6 +85,8 @@ async function browseWithModel(
   const pages: ParsedPage[] = [home];
   const sitemap = await fetchSitemapLinks(homeUrl, fetcher, lookup);
   const opened = new Set([home.url]);
+  const listedImages = new Set(home.infoImages.map(({ url }) => url));
+  const viewedImages = new Set<string>();
 
   const openPage = tool({
     description:
@@ -98,6 +105,7 @@ async function browseWithModel(
       try {
         const page = await fetchPage(target, fetcher, lookup);
         pages.push(page);
+        for (const image of page.infoImages) listedImages.add(image.url);
         const fresh = candidateLinks(page, []).filter(({ url: link }) => !opened.has(link));
         return { page: describePage(page, fresh), pagesLeft: AGENT_PAGE_BUDGET + 1 - opened.size };
       } catch (error) {
@@ -106,13 +114,49 @@ async function browseWithModel(
     },
   });
 
-  const maxSteps = AGENT_PAGE_BUDGET + 3;
+  const viewImage = tool({
+    description:
+      "Look at a timetable or price-list image that a page listed under <images>. Use it when the schedule or prices are only shown as a picture.",
+    inputSchema: z.object({ url: z.string().describe("A URL from an <images> list") }),
+    execute: async ({ url }): Promise<{ error: string } | { mediaType: string; data: string }> => {
+      // Only images a school page listed; they may live on the school's image CDN.
+      if (!listedImages.has(url))
+        return { error: "Only images listed under <images> can be viewed." };
+      if (viewedImages.size >= AGENT_IMAGE_BUDGET) {
+        return { error: "Image budget used up. Answer with what you have." };
+      }
+      if (viewedImages.has(url)) return { error: "That image was already shown." };
+      viewedImages.add(url);
+      const target = normalizeSiteUrl(url);
+      if (!target) return { error: "unreachable" };
+      try {
+        return await fetchImage(target, fetcher, lookup);
+      } catch (error) {
+        return { error: error instanceof FetchSiteError ? error.code : "unreachable" };
+      }
+    },
+    toModelOutput: ({ output }) =>
+      "error" in output
+        ? { type: "json", value: output }
+        : {
+            type: "content",
+            value: [
+              {
+                type: "file",
+                mediaType: output.mediaType,
+                data: { type: "data", data: output.data },
+              },
+            ],
+          },
+  });
+
+  const maxSteps = AGENT_PAGE_BUDGET + AGENT_IMAGE_BUDGET + 3;
   try {
     const { output } = await generateText({
       model,
       system: INSTRUCTIONS,
       prompt: `The owner's website:\n${describePage(home, candidateLinks(home, sitemap))}`,
-      tools: { open_page: openPage },
+      tools: { open_page: openPage, view_image: viewImage },
       output: Output.object({ schema: siteDraftSchema }),
       stopWhen: isStepCount(maxSteps),
       // The last step must answer rather than open another page.

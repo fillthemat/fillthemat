@@ -111,7 +111,8 @@ export function structuredDraft(pages: ParsedPage[]): SiteDraft {
   if (business) {
     draft.name = stringOf(business.name);
     draft.phone = stringOf(business.telephone);
-    draft.logoUrl = stringOf(business.logo) ?? stringOf(business.image);
+    // `image` is usually a photo, so only `logo` counts.
+    draft.logoUrl = stringOf(business.logo);
     const address = business.address;
     if (address && typeof address === "object" && !Array.isArray(address)) {
       const parts = address as JsonObject;
@@ -132,11 +133,26 @@ export function structuredDraft(pages: ParsedPage[]): SiteDraft {
 
   if (home) {
     draft.name ??= home.meta["og:site_name"] ?? null;
-    draft.primaryColor = home.meta["theme-color"] ?? null;
+    draft.primaryColor = brandColor(home.meta["theme-color"]);
     draft.logoUrl ??= home.logoCandidates[0] ?? null;
     draft.phone ??= home.phones[0] ?? null;
   }
+  draft.name = draft.name ? brandName(draft.name) : null;
   return sanitizeDraft(draft);
+}
+
+/** "Tribu — Jiu Jitsu Retreats in the DR | Tribu" -> "Tribu". */
+export function brandName(value: string): string {
+  return value.split(/\s+[|—–:-]\s+/)[0]?.trim() || value;
+}
+
+/** A `theme-color` that is plain white or black is a layout choice, not a brand colour. */
+function brandColor(value: string | undefined): string | null {
+  const hex = /^#?([0-9a-f]{6})$/i.exec(value?.trim() ?? "")?.[1];
+  if (!hex) return null;
+  const channels = [0, 2, 4].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
+  if (channels.every((c) => c >= 0xf0) || channels.every((c) => c <= 0x18)) return null;
+  return `#${hex}`;
 }
 
 /** Fills gaps in `primary` from `fallback`; lists from both, deduplicated. */

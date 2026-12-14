@@ -5,6 +5,8 @@ import { type ParsedPage, parsePage } from "./html";
 
 export const MAX_PAGES = 6;
 const MAX_PAGE_BYTES = 1_500_000;
+const MAX_IMAGE_BYTES = 4_000_000;
+const IMAGE_TYPES = /^image\/(png|jpeg|webp|gif)\b/i;
 const MAX_REDIRECTS = 4;
 const PAGE_TIMEOUT_MS = 8_000;
 
@@ -97,19 +99,27 @@ async function assertPublicHost(url: URL, lookup: Lookup) {
   }
 }
 
-async function readCapped(response: Response): Promise<string> {
+/** Reads at most `limit` bytes; `complete` is false when the body was longer. */
+async function readCapped(
+  response: Response,
+  limit: number,
+): Promise<{ bytes: Uint8Array; complete: boolean }> {
   const reader = response.body?.getReader();
-  if (!reader) return "";
+  if (!reader) return { bytes: new Uint8Array(), complete: true };
   const chunks: Uint8Array[] = [];
   let size = 0;
-  while (size < MAX_PAGE_BYTES) {
+  let complete = false;
+  while (size <= limit) {
     const { done, value } = await reader.read();
-    if (done) break;
+    if (done) {
+      complete = true;
+      break;
+    }
     chunks.push(value);
     size += value.byteLength;
   }
   await reader.cancel().catch(() => {});
-  return new TextDecoder().decode(Buffer.concat(chunks).subarray(0, MAX_PAGE_BYTES));
+  return { bytes: Buffer.concat(chunks).subarray(0, limit), complete };
 }
 
 /** Fetches one document, re-checking the address on every redirect hop. */
@@ -118,7 +128,8 @@ async function fetchDocument(
   fetcher: Fetcher,
   lookup: Lookup,
   accept: string,
-): Promise<{ url: URL; type: string; body: string }> {
+  limit = MAX_PAGE_BYTES,
+): Promise<{ url: URL; type: string; bytes: Uint8Array; complete: boolean }> {
   let url = start;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     await assertPublicHost(url, lookup);
@@ -146,7 +157,7 @@ async function fetchDocument(
     return {
       url,
       type: response.headers.get("content-type") ?? "",
-      body: await readCapped(response),
+      ...(await readCapped(response, limit)),
     };
   }
   throw new FetchSiteError("unreachable");
@@ -155,7 +166,20 @@ async function fetchDocument(
 export async function fetchPage(start: URL, fetcher: Fetcher, lookup: Lookup): Promise<ParsedPage> {
   const document = await fetchDocument(start, fetcher, lookup, "text/html,application/xhtml+xml");
   if (document.type && !/html/i.test(document.type)) throw new FetchSiteError("not_html");
-  return parsePage(document.body, document.url.toString());
+  return parsePage(new TextDecoder().decode(document.bytes), document.url.toString());
+}
+
+/** A schedule or price-list image, for a model that can read pictures. */
+export async function fetchImage(
+  url: URL,
+  fetcher: Fetcher,
+  lookup: Lookup,
+): Promise<{ mediaType: string; data: string }> {
+  const document = await fetchDocument(url, fetcher, lookup, "image/*", MAX_IMAGE_BYTES);
+  const mediaType = document.type.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (!IMAGE_TYPES.test(mediaType)) throw new FetchSiteError("not_html");
+  if (!document.complete) throw new FetchSiteError("unreachable");
+  return { mediaType, data: Buffer.from(document.bytes).toString("base64") };
 }
 
 export function sameSite(a: URL, b: URL): boolean {
@@ -185,7 +209,8 @@ export async function fetchSitemapLinks(
   const read = async (url: URL) => {
     try {
       const document = await fetchDocument(url, fetcher, lookup, "application/xml,text/xml");
-      return /<(urlset|sitemapindex)\b/i.test(document.body) ? document.body : "";
+      const body = new TextDecoder().decode(document.bytes);
+      return /<(urlset|sitemapindex)\b/i.test(body) ? body : "";
     } catch {
       return "";
     }

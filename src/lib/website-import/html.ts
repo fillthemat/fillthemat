@@ -12,6 +12,8 @@ export type ParsedPage = {
   links: { url: string; text: string }[];
   /** Absolute URLs of images that look like the school's logo, best first. */
   logoCandidates: string[];
+  /** Images that look like a timetable or price list, e.g. alt "current schedule". */
+  infoImages: { url: string; alt: string }[];
   /** Numbers from `tel:` links, in page order. */
   phones: string[];
 };
@@ -31,6 +33,9 @@ const ENTITIES: Record<string, string> = {
   ldquo: "“",
   hellip: "…",
 };
+
+const INFO_IMAGE =
+  /schedul|timetable|class.?times|pric|rates|tarif|horari|horaire|stundenplan|preise|orari|rooster|時間割|スケジュール|料金/i;
 
 export function decodeEntities(value: string): string {
   return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code: string) => {
@@ -134,11 +139,22 @@ export function parsePage(html: string, pageUrl: string): ParsedPage {
     if (/\d{6,}/.test(phone.replace(/\D/g, ""))) phones.add(phone);
   }
 
+  const infoImages = new Map<string, string>();
   const logos: string[] = [];
   for (const [tag] of html.matchAll(/<img\b[^>]*>/gi)) {
     const attrs = attributes(tag);
     const hint = `${attrs.class ?? ""} ${attrs.id ?? ""} ${attrs.alt ?? ""} ${attrs.src ?? ""}`;
+    const imageSrc = attrs.src ?? attrs["data-src"];
+    const imageUrl = imageSrc ? absolute(imageSrc, base) : null;
+    if (imageUrl && INFO_IMAGE.test(`${attrs.alt ?? ""} ${imageSrc}`)) {
+      infoImages.set(imageUrl.toString(), (attrs.alt ?? "").slice(0, 80));
+    }
     if (!/logo/i.test(hint)) continue;
+    // "instagram logo" and friends are social icons, not the school's logo.
+    if (
+      /instagram|facebook|twitter|youtube|tiktok|whatsapp|linkedin|google|yelp|social/i.test(hint)
+    )
+      continue;
     const src = attrs.src ?? attrs["data-src"];
     const url = src ? absolute(src, base) : null;
     if (url) logos.push(url.toString());
@@ -153,5 +169,6 @@ export function parsePage(html: string, pageUrl: string): ParsedPage {
     links: [...links].map(([url, text]) => ({ url, text })),
     logoCandidates: [...new Set(logos)],
     phones: [...phones],
+    infoImages: [...infoImages].slice(0, 6).map(([url, alt]) => ({ url, alt })),
   };
 }

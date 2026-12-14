@@ -7,13 +7,19 @@ const lookup = async () => [{ address: "93.184.216.34" }];
 
 const pages: Record<string, string> = {
   "https://tigerdojo.com/": `<title>Tiger Dojo</title><meta property="og:site_name" content="Tiger Dojo">
-    <a href="/horario">Horario</a><a href="/blog">Blog</a><p>Clases para niños.</p>`,
+    <a href="/horario">Horario</a><a href="/blog">Blog</a><p>Clases para niños.</p>
+    <img alt="Current schedule" src="https://cdn.tigerdojo.com/schedule.jpg">`,
   "https://tigerdojo.com/horario": `<p>Niños: martes 17:00. 60 USD al mes.</p>`,
   "https://tigerdojo.com/sitemap.xml": `<urlset><url><loc>https://tigerdojo.com/precios</loc></url></urlset>`,
 };
 
 function siteFetcher() {
   return vi.fn(async (input: RequestInfo | URL) => {
+    if (String(input) === "https://cdn.tigerdojo.com/schedule.jpg") {
+      return new Response(new Uint8Array([0xff, 0xd8, 0xff]), {
+        headers: { "content-type": "image/jpeg" },
+      });
+    }
     const body = pages[String(input)];
     if (body == null) return new Response("missing", { status: 404 });
     const type = String(input).endsWith(".xml") ? "application/xml" : "text/html";
@@ -43,7 +49,7 @@ const answer = {
   ],
 };
 
-/** Opens each URL in `visits`, one per step, then answers. */
+/** Opens each page (or `image:` URL) in `visits`, one per step, then answers. */
 function browsingModel(visits: string[]) {
   const prompts: string[] = [];
   const model = new MockLanguageModelV4({
@@ -57,8 +63,8 @@ function browsingModel(visits: string[]) {
             {
               type: "tool-call",
               toolCallId: `call-${step}`,
-              toolName: "open_page",
-              input: JSON.stringify({ url }),
+              toolName: url.startsWith("image:") ? "view_image" : "open_page",
+              input: JSON.stringify({ url: url.replace(/^image:/, "") }),
             },
           ],
           finishReason: { unified: "tool-calls", raw: undefined },
@@ -140,5 +146,20 @@ it("reports a site with nothing usable", async () => {
   const empty = async () => new Response("<p></p>", { headers: { "content-type": "text/html" } });
   expect(await scanSchoolWebsite("tigerdojo.com", { fetcher: empty, lookup, model: null })).toEqual(
     { status: "error", code: "nothing_found" },
+  );
+});
+
+it("shows the model a schedule picture a page listed, and nothing else", async () => {
+  const fetcher = siteFetcher();
+  const { model, prompts } = browsingModel([
+    "image:https://evil.example/x.png",
+    "image:https://cdn.tigerdojo.com/schedule.jpg",
+  ]);
+  await scanSchoolWebsite("tigerdojo.com", { fetcher, lookup, model });
+  expect(prompts[0]).toContain("https://cdn.tigerdojo.com/schedule.jpg (Current schedule)");
+  expect(prompts[1]).toContain("Only images listed under <images> can be viewed.");
+  expect(prompts[2]).toContain('"mediaType":"image/jpeg"');
+  expect(fetcher.mock.calls.map(([url]) => String(url))).not.toContain(
+    "https://evil.example/x.png",
   );
 });
