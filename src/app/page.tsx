@@ -42,9 +42,12 @@ export default async function HomePage({
           The assistant answers questions about classes, offers trial times and sends confirmations
           and reminders.
         </p>
-        <div className="flex flex-wrap gap-3">
-          <ContinueWithGoogle />
+        <div className="flex flex-col items-start gap-3">
           <ContinueWithFacebook />
+          <div className="flex items-center gap-3 text-xs text-page-500">
+            or
+            <ContinueWithGoogle />
+          </div>
         </div>
       </main>
       <SiteFooter />
