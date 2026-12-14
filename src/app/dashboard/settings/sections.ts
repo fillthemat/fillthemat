@@ -1,5 +1,6 @@
 export const SECTION_IDS = [
   "profile",
+  "import",
   "offerings",
   "schedule",
   "pricing",
@@ -24,6 +25,11 @@ export const SECTIONS: readonly SectionMeta[] = [
     id: "profile",
     label: "School",
     title: "School details",
+  },
+  {
+    id: "import",
+    label: "From website",
+    title: "Fill in settings from your website",
   },
   {
     id: "offerings",
