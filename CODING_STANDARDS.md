@@ -46,7 +46,7 @@ _Example_: `src/components/ui/input.tsx`
 Owner dashboard pages share one shape, so a new page should look finished without new styling.
 
 - Start every page with `PageHeader` (`src/components/dashboard/page-header.tsx`): a title, one sentence on what the page is for, and page-level actions on the right.
-- Navigation lives in one place, the dashboard sidebar (`src/components/dashboard/nav.tsx`). Settings categories nest under Settings there; add a category to `SECTIONS` in `src/app/dashboard/settings/sections.ts` with its group and description, never a second sidebar.
+- Navigation lives in one place, the dashboard sidebar (`src/components/dashboard/nav.tsx`). Inside Settings it becomes the settings menu with a way back; add a category to `SECTIONS` in `src/app/dashboard/settings/sections.ts` with its group and description, and its icon in `SECTION_ICONS`, never a second sidebar.
 - Lists sit in a bordered card (`rounded-lg border border-border bg-card`), with the primary Add action beside the list heading, not below the list.
 - Empty lists use `EmptyPanel` (`src/components/dashboard/empty-panel.tsx`) and say what will appear there and how.
 - Settings forms group fields with a titled `FieldGroup`, which renders as a card, and end with `SaveBar`, which stays pinned while the form scrolls. Dialog forms pass `onCancel`.
