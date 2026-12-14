@@ -42,6 +42,17 @@ Pages and layouts in `src/app` load data and arrange the screen; nearby componen
 Use a control's `variant` for appearance changes; add new variants inside the control instead of restyling each use. `bun lint` checks shadcn styling and static classes.
 _Example_: `src/components/ui/input.tsx`
 
+**Build dashboard pages from the shared patterns**:
+Owner dashboard pages share one shape, so a new page should look finished without new styling.
+
+- Start every page with `PageHeader` (`src/components/dashboard/page-header.tsx`): a title, one sentence on what the page is for, and page-level actions on the right.
+- Navigation lives in one place, the dashboard sidebar (`src/components/dashboard/nav.tsx`). Settings categories nest under Settings there; add a category to `SECTIONS` in `src/app/dashboard/settings/sections.ts` with its group and description, never a second sidebar.
+- Lists sit in a bordered card (`rounded-lg border border-border bg-card`), with the primary Add action beside the list heading, not below the list.
+- Empty lists use `EmptyPanel` (`src/components/dashboard/empty-panel.tsx`) and say what will appear there and how.
+- Settings forms group fields with a titled `FieldGroup`, which renders as a card, and end with `SaveBar`, which stays pinned while the form scrolls. Dialog forms pass `onCancel`.
+- Tables become card lists below `md`, so no page needs sideways scrolling on a phone.
+- Icons come from `lucide-react`, sized by the parent control, with `aria-hidden="true"` when a text label is present.
+
 ## Quality checks
 
 Before completing code changes, committing code, or opening a pull request, run:

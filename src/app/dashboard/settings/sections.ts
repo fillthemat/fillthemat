@@ -77,7 +77,7 @@ export const SECTIONS: readonly SectionMeta[] = [
   },
   {
     id: "agent",
-    label: "Agent",
+    label: "Greeting and tone",
     title: "Your agent",
     description: "How your agent greets families and the tone it uses.",
     group: "agent",
@@ -97,6 +97,10 @@ export const SECTIONS: readonly SectionMeta[] = [
     group: "channels",
   },
 ] as const;
+
+export function groupLabel(id: SectionGroup): string {
+  return SECTION_GROUPS.find((group) => group.id === id)?.label ?? "";
+}
 
 export const DEFAULT_SECTION: SectionId = "profile";
 

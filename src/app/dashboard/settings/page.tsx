@@ -9,7 +9,8 @@ import {
 } from "@/lib/whatsapp/config";
 import { formatTimezone, serializeTimestamp } from "./format";
 import { loadFaqs, loadOfferings, loadWhatsAppConnection, loadWindows } from "./queries";
-import { resolveSection, type SectionId, sectionMeta } from "./sections";
+import { SectionPicker } from "./section-picker";
+import { groupLabel, resolveSection, type SectionId, sectionMeta } from "./sections";
 import { AgentSection } from "./sections/agent-section";
 import { BrandingSection } from "./sections/branding-section";
 import { FaqsSection } from "./sections/faqs-section";
@@ -19,10 +20,12 @@ import { ProfileSection } from "./sections/profile-section";
 import { ScheduleSection } from "./sections/schedule-section";
 import { WebsiteImportSection } from "./sections/website-import-section";
 import { WhatsAppSection } from "./sections/whatsapp-section";
-import { SettingsShell } from "./settings-shell";
 
 // Reading a school website runs several model steps inside a server action.
 export const maxDuration = 300;
+
+/** Sections with a calendar or a side-by-side preview use the full width; forms stay readable. */
+const WIDE_SECTIONS: ReadonlySet<SectionId> = new Set(["schedule", "agent", "branding"]);
 
 export default async function SettingsPage({
   searchParams,
@@ -35,29 +38,23 @@ export default async function SettingsPage({
   const location = [school.address, school.city].filter(Boolean).join(", ") || null;
 
   return (
-    <main id="main-content" className="flex flex-col gap-6 md:gap-8">
+    <main id="main-content" className="flex flex-col gap-6">
+      <SectionPicker active={section} />
       <PageHeader
-        title="Settings"
-        description="What families see on your booking page and what your agent knows about your school."
+        eyebrow={`Settings · ${groupLabel(meta.group)}`}
+        title={meta.title}
+        titleId="section-title"
+        description={meta.description}
       />
-
-      <SettingsShell activeSection={section}>
-        <section className="flex flex-col gap-6" aria-labelledby="section-title">
-          <div className="flex flex-col gap-1 border-b border-border pb-4">
-            <h2 id="section-title" className="text-lg font-semibold">
-              {meta.title}
-            </h2>
-            <p className="text-sm text-pretty text-muted-foreground">{meta.description}</p>
-          </div>
-          <SectionContent
-            section={section}
-            schoolId={school.id}
-            school={school}
-            location={location}
-            preferredOfferingId={params.offering}
-          />
-        </section>
-      </SettingsShell>
+      <div className={WIDE_SECTIONS.has(section) ? "min-w-0" : "max-w-3xl min-w-0"}>
+        <SectionContent
+          section={section}
+          schoolId={school.id}
+          school={school}
+          location={location}
+          preferredOfferingId={params.offering}
+        />
+      </div>
     </main>
   );
 }

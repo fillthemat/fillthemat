@@ -1,9 +1,14 @@
 export function PageHeader({
+  eyebrow,
   title,
+  titleId,
   description,
   actions,
 }: {
+  /** Where the page sits, such as "Settings · Classes". */
+  eyebrow?: string;
   title: string;
+  titleId?: string;
   /** One sentence on what the page is for. */
   description?: string;
   /** Page-level buttons, aligned right on wide screens. */
@@ -12,7 +17,11 @@ export function PageHeader({
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
       <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="text-page-title leading-tight font-semibold tracking-tight md:text-2xl">
+        {eyebrow ? <p className="text-xs font-medium text-muted-foreground">{eyebrow}</p> : null}
+        <h1
+          id={titleId}
+          className="text-page-title leading-tight font-semibold tracking-tight md:text-2xl"
+        >
           {title}
         </h1>
         {description ? (
