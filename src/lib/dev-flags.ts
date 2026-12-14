@@ -13,7 +13,3 @@ export function isLocalEmailNoop(): boolean {
 export function isLocalWhatsAppNoop(): boolean {
   return process.env.NODE_ENV !== "production" && !process.env.WHATSAPP_SYSTEM_USER_TOKEN;
 }
-
-export function isFacebookLoginEnabled(): boolean {
-  return process.env.NEXT_PUBLIC_FACEBOOK_LOGIN === "true";
-}

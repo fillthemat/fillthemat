@@ -4,7 +4,6 @@ import { ContinueWithGoogle } from "@/components/continue-with-google";
 import { SiteFooter } from "@/components/site-footer";
 import { getCurrentSchool } from "@/lib/auth/current-school";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { isFacebookLoginEnabled } from "@/lib/dev-flags";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +44,7 @@ export default async function HomePage({
         </p>
         <div className="flex flex-wrap gap-3">
           <ContinueWithGoogle />
-          {isFacebookLoginEnabled() ? <ContinueWithFacebook /> : null}
+          <ContinueWithFacebook />
         </div>
       </main>
       <SiteFooter />
