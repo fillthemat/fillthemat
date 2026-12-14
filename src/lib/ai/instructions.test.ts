@@ -25,10 +25,10 @@ describe("assistant instructions", () => {
 
     expect(PLATFORM_INSTRUCTIONS).toContain("trial-class assistant");
     expect(PLATFORM_INSTRUCTIONS).toContain(
-      "Never tell someone they are booked or will be contacted",
+      'Never tell someone they are booked, confirmed, or "all set", or that they will be contacted',
     );
     expect(PLATFORM_INSTRUCTIONS).toContain(
-      "still needs their confirmation through the platform, not confirmation or automatic follow-up from the school",
+      "ask them to tap the confirmation button shown with your reply to finish",
     );
     expect(PLATFORM_INSTRUCTIONS).not.toContain("You may answer questions");
     expect(PLATFORM_INSTRUCTIONS).not.toMatch(
