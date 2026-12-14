@@ -8,7 +8,7 @@ const LOCAL_SUPABASE_ENV_FILE = "supabase/.env";
 
 async function main() {
   ensureExperimentalStackEnabled();
-  ensureGooglePlaceholder();
+  ensureOAuthPlaceholders();
 
   Bun.spawnSync(["bun", "install"], {
     stdout: "inherit",
@@ -41,12 +41,14 @@ main().catch((error) => {
   fail(error instanceof Error ? error.message : String(error));
 });
 
-async function ensureGooglePlaceholder() {
+async function ensureOAuthPlaceholders() {
   upsertEnv(LOCAL_SUPABASE_ENV_FILE, {
     SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: "local-placeholder",
     SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET: "local-placeholder",
+    SUPABASE_AUTH_EXTERNAL_FACEBOOK_CLIENT_ID: "local-placeholder",
+    SUPABASE_AUTH_EXTERNAL_FACEBOOK_CLIENT_SECRET: "local-placeholder",
   });
-  console.log(`Wrote ${LOCAL_SUPABASE_ENV_FILE} with Google placeholders.`);
+  console.log(`Wrote ${LOCAL_SUPABASE_ENV_FILE} with Google and Facebook placeholders.`);
 }
 
 async function ensureExperimentalStackEnabled() {

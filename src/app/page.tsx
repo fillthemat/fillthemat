@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
+import { ContinueWithFacebook } from "@/components/continue-with-facebook";
 import { ContinueWithGoogle } from "@/components/continue-with-google";
 import { SiteFooter } from "@/components/site-footer";
 import { getCurrentSchool } from "@/lib/auth/current-school";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { isFacebookLoginEnabled } from "@/lib/dev-flags";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +43,10 @@ export default async function HomePage({
           The assistant answers questions about classes, offers trial times and sends confirmations
           and reminders.
         </p>
-        <ContinueWithGoogle />
+        <div className="flex flex-wrap gap-3">
+          <ContinueWithGoogle />
+          {isFacebookLoginEnabled() ? <ContinueWithFacebook /> : null}
+        </div>
       </main>
       <SiteFooter />
     </>
