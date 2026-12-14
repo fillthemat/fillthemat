@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import type { ScanResult } from "@/lib/website-import/scan";
+import { scanWebsite } from "@/app/dashboard/settings/scan-website";
 import { getCurrentSchool } from "@/lib/auth/current-school";
 import { requireUser } from "@/lib/auth/current-user";
 import { allowSelfApproval } from "@/lib/dev-flags";
@@ -42,5 +44,11 @@ export async function createSchoolAction(formData: FormData) {
     throw new Error(`Unexpected onboarding result: ${data}`);
   }
 
-  redirect("/dashboard/settings");
+  // A scanned website continues straight into reviewing its suggestions.
+  redirect(formData.get("website") ? "/dashboard/settings?section=import" : "/dashboard/settings");
+}
+
+export async function scanWebsiteForOnboardingAction(url: string): Promise<ScanResult> {
+  const user = await requireUser();
+  return scanWebsite(url, user.id);
 }

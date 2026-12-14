@@ -17,8 +17,12 @@ import { OfferingsSection } from "./sections/offerings-section";
 import { PricingSection } from "./sections/pricing-section";
 import { ProfileSection } from "./sections/profile-section";
 import { ScheduleSection } from "./sections/schedule-section";
+import { WebsiteImportSection } from "./sections/website-import-section";
 import { WhatsAppSection } from "./sections/whatsapp-section";
 import { SettingsShell } from "./settings-shell";
+
+// Reading a school website runs several model steps inside a server action.
+export const maxDuration = 300;
 
 export default async function SettingsPage({
   searchParams,
@@ -79,6 +83,32 @@ async function SectionContent({
           email: school.notification_email,
           website: school.website ?? "",
           country: school.country,
+        }}
+      />
+    );
+  }
+  if (section === "import") {
+    const [offerings, faqs] = await Promise.all([loadOfferings(schoolId), loadFaqs(schoolId)]);
+    return (
+      <WebsiteImportSection
+        current={{
+          published: school.published_at != null,
+          name: school.name,
+          website: school.website ?? "",
+          phone: school.phone ?? "",
+          address: school.address ?? "",
+          city: school.city ?? "",
+          country: school.country,
+          timezone: school.timezone,
+          parkingNotes: school.parking_notes ?? "",
+          accessNotes: school.access_notes ?? "",
+          trialGuidance: school.trial_guidance ?? "",
+          pricing: school.pricing ?? "",
+          welcomeMessage: school.welcome_message ?? "",
+          logoUrl: school.logo_url ?? "",
+          primaryColor: school.primary_color ?? "",
+          offeringNames: offerings.map((offering) => offering.name),
+          faqQuestions: faqs.map((faq) => faq.question),
         }}
       />
     );
