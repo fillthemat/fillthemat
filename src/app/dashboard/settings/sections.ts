@@ -12,56 +12,90 @@ export const SECTION_IDS = [
 
 export type SectionId = (typeof SECTION_IDS)[number];
 
+export type SectionGroup = "school" | "classes" | "agent" | "channels";
+
 export type SectionMeta = {
   id: SectionId;
   /** Short label used in the settings navigation. */
   label: string;
   /** Heading for the section itself. */
   title: string;
+  /** One line under the heading that says what the section controls. */
+  description: string;
+  group: SectionGroup;
 };
+
+export const SECTION_GROUPS: readonly { id: SectionGroup; label: string }[] = [
+  { id: "school", label: "Your school" },
+  { id: "classes", label: "Classes" },
+  { id: "agent", label: "Agent" },
+  { id: "channels", label: "Channels" },
+];
 
 export const SECTIONS: readonly SectionMeta[] = [
   {
     id: "profile",
     label: "School",
     title: "School details",
+    description: "Contact details, location and what families need to know when they arrive.",
+    group: "school",
   },
   {
     id: "import",
     label: "From website",
     title: "Fill in settings from your website",
-  },
-  {
-    id: "offerings",
-    label: "Trial classes",
-    title: "Trial classes",
-  },
-  {
-    id: "schedule",
-    label: "Schedule",
-    title: "Weekly schedule",
-  },
-  {
-    id: "pricing",
-    label: "Pricing",
-    title: "Pricing",
-  },
-  {
-    id: "faqs",
-    label: "FAQs",
-    title: "Frequently asked questions",
-  },
-  {
-    id: "agent",
-    label: "Agent",
-    title: "Your agent",
+    description: "Read your website once and review suggested settings before anything is saved.",
+    group: "school",
   },
   {
     id: "branding",
     label: "Branding",
     title: "Branding",
+    description: "Your logo and colour on the public booking page.",
+    group: "school",
   },
-  { id: "whatsapp", label: "WhatsApp", title: "WhatsApp" },
+  {
+    id: "offerings",
+    label: "Trial classes",
+    title: "Trial classes",
+    description: "The classes families can try, who each one is for and what to wear.",
+    group: "classes",
+  },
+  {
+    id: "schedule",
+    label: "Schedule",
+    title: "Weekly schedule",
+    description: "The weekly times each trial class can be booked.",
+    group: "classes",
+  },
+  {
+    id: "pricing",
+    label: "Pricing",
+    title: "Pricing",
+    description: "What memberships cost, so your agent can answer price questions.",
+    group: "classes",
+  },
+  {
+    id: "agent",
+    label: "Agent",
+    title: "Your agent",
+    description: "How your agent greets families and the tone it uses.",
+    group: "agent",
+  },
+  {
+    id: "faqs",
+    label: "FAQs",
+    title: "Frequently asked questions",
+    description: "Answers your agent can give word for word.",
+    group: "agent",
+  },
+  {
+    id: "whatsapp",
+    label: "WhatsApp",
+    title: "WhatsApp",
+    description: "Let families book a trial class by messaging your school on WhatsApp.",
+    group: "channels",
+  },
 ] as const;
 
 export const DEFAULT_SECTION: SectionId = "profile";

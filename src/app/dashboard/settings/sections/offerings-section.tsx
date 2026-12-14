@@ -67,22 +67,27 @@ export function OfferingsSection({ offerings }: { offerings: OfferingItem[] }) {
         </p>
       ) : null}
       <section className="flex flex-col gap-3" aria-labelledby="offerings-list">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 id="offerings-list" className="text-sm font-semibold">
-            Your trial classes
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            {offerings.length === 0
-              ? "None yet"
-              : `${formatCount(offerings.length, "class")} · ${activeCount} offered to families`}
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h3 id="offerings-list" className="text-sm font-semibold">
+              Your trial classes
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {offerings.length === 0
+                ? "None yet"
+                : `${formatCount(offerings.length, "class", "classes")} · ${activeCount} offered to families`}
+            </p>
+          </div>
+          <Button type="button" onClick={(event) => open(event.currentTarget)}>
+            Add a Trial Class
+          </Button>
         </div>
         {offerings.length === 0 ? (
           <EmptyState title="No trial classes yet">
             Add what a family books — for example “Kids beginner trial”.
           </EmptyState>
         ) : (
-          <ul className="divide-y divide-border border-y border-border">
+          <ul className="divide-y divide-border rounded-lg border border-border bg-card px-4">
             {offerings.map((offering) => (
               <OfferingRow
                 key={offering.id}
@@ -93,11 +98,6 @@ export function OfferingsSection({ offerings }: { offerings: OfferingItem[] }) {
           </ul>
         )}
       </section>
-      <div>
-        <Button type="button" variant="outline" onClick={(event) => open(event.currentTarget)}>
-          Add a Trial Class
-        </Button>
-      </div>
       <Dialog
         open={editor !== null}
         onOpenChange={(isOpen) => {

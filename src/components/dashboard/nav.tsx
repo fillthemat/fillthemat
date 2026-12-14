@@ -1,15 +1,16 @@
 "use client";
 
+import { CalendarCheck, House, Inbox, type LucideIcon, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SignOutButton } from "@/components/sign-out-button";
 import { cn } from "@/lib/utils";
 
-const LINKS = [
-  { href: "/dashboard", label: "Overview", match: "exact" as const },
-  { href: "/dashboard/bookings", label: "Bookings", match: "prefix" as const },
-  { href: "/dashboard/leads", label: "Leads", match: "prefix" as const },
-  { href: "/dashboard/settings", label: "Settings", match: "prefix" as const },
+const LINKS: { href: string; label: string; icon: LucideIcon; match: "exact" | "prefix" }[] = [
+  { href: "/dashboard", label: "Overview", icon: House, match: "exact" },
+  { href: "/dashboard/bookings", label: "Bookings", icon: CalendarCheck, match: "prefix" },
+  { href: "/dashboard/leads", label: "Leads", icon: Inbox, match: "prefix" },
+  { href: "/dashboard/settings", label: "Settings", icon: Settings, match: "prefix" },
 ];
 
 function isActive(pathname: string, href: string, match: "exact" | "prefix") {
@@ -17,37 +18,63 @@ function isActive(pathname: string, href: string, match: "exact" | "prefix") {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function SchoolMark({ schoolName }: { schoolName: string }) {
+  const initial = schoolName.trim().charAt(0).toUpperCase() || "?";
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground"
+    >
+      {initial}
+    </span>
+  );
+}
+
 export function DashboardNav({ schoolName, email }: { schoolName: string; email: string }) {
   const pathname = usePathname();
 
   return (
-    <header className="border-b border-border md:flex md:min-h-dvh md:w-52 md:shrink-0 md:flex-col md:self-stretch md:border-r md:border-b-0">
-      <p className="truncate px-4 py-3 text-sm font-medium md:px-4 md:pt-5 md:pb-3">{schoolName}</p>
+    <header className="z-30 border-b border-border bg-background md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:border-r md:border-b-0">
+      <div className="flex items-center gap-3 px-4 pt-3 pb-2 md:px-5 md:pt-5 md:pb-4">
+        <SchoolMark schoolName={schoolName} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">{schoolName}</p>
+          <p className="truncate text-xs text-muted-foreground">Fill the Mat</p>
+        </div>
+        <div className="md:hidden">
+          <SignOutButton />
+        </div>
+      </div>
       <nav aria-label="Dashboard" className="px-2 pb-2 md:px-3 md:pb-4">
-        <ul className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">
+        <ul className="grid grid-cols-4 gap-1 md:flex md:flex-col">
           {LINKS.map((link) => {
             const current = isActive(pathname, link.href, link.match);
+            const Icon = link.icon;
             return (
-              <li key={link.href} className="shrink-0">
+              <li key={link.href} className="min-w-0">
                 <Link
                   href={link.href}
                   aria-current={current ? "page" : undefined}
                   className={cn(
-                    "block rounded-md px-3 py-2 text-sm transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/70",
+                    "flex min-h-11 flex-col items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/70 md:min-h-9 md:flex-row md:justify-start md:gap-3 md:px-3 md:py-2 md:text-sm",
                     current ? "bg-muted font-medium text-foreground" : "text-muted-foreground",
                   )}
                 >
-                  {link.label}
+                  <Icon aria-hidden="true" className="size-4 shrink-0" />
+                  <span className="truncate">{link.label}</span>
                 </Link>
               </li>
             );
           })}
         </ul>
       </nav>
-      <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-2 md:mt-auto md:flex-col md:items-start md:px-4 md:py-4">
-        <p className="min-w-0 truncate text-xs text-muted-foreground" title={email}>
-          {email}
-        </p>
+      <div className="hidden items-center gap-2 border-t border-border py-4 pr-3 pl-5 md:mt-auto md:flex">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs text-muted-foreground">Signed in as</p>
+          <p className="truncate text-sm" title={email}>
+            {email}
+          </p>
+        </div>
         <SignOutButton />
       </div>
     </header>

@@ -15,7 +15,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
         Skip to content
       </a>
       <DashboardNav schoolName={school.name} email={user.email} />
-      <div className="flex min-h-dvh min-w-0 flex-1 flex-col p-4 md:p-6">{children}</div>
+      <div className="flex min-w-0 flex-1 flex-col px-4 pt-5 pb-10 md:px-8 md:pt-8">
+        <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col">{children}</div>
+      </div>
     </div>
   );
 }

@@ -179,7 +179,13 @@ export function TextAreaField({
   return (
     <ControlledField {...props} maxLength={maxLength} showCount={showCount}>
       {(field) => (
-        <Textarea {...field} rows={rows} placeholder={placeholder} maxLength={maxLength} />
+        <Textarea
+          {...field}
+          rows={rows}
+          placeholder={placeholder}
+          maxLength={maxLength}
+          variant="autosize"
+        />
       )}
     </ControlledField>
   );
@@ -204,7 +210,10 @@ export function SelectField({
   );
 }
 
-/** Omit `title` where a surrounding heading (such as a dialog title) already names the group. */
+/**
+ * A titled group renders as a card so long forms read as a few labelled blocks.
+ * Omit `title` where a surrounding heading (such as a dialog title) already names the group.
+ */
 export function FieldGroup({
   title,
   description,
@@ -216,11 +225,13 @@ export function FieldGroup({
 }) {
   if (!title) return <UiFieldGroup>{children}</UiFieldGroup>;
   return (
-    <FieldSet>
-      <FieldLegend>{title}</FieldLegend>
-      {description ? <FieldDescription>{description}</FieldDescription> : null}
-      <UiFieldGroup>{children}</UiFieldGroup>
-    </FieldSet>
+    <div className="rounded-lg border border-border bg-card p-4 md:p-6">
+      <FieldSet>
+        <FieldLegend>{title}</FieldLegend>
+        {description ? <FieldDescription>{description}</FieldDescription> : null}
+        <UiFieldGroup>{children}</UiFieldGroup>
+      </FieldSet>
+    </div>
   );
 }
 

@@ -35,14 +35,20 @@ export default async function SettingsPage({
   const location = [school.address, school.city].filter(Boolean).join(", ") || null;
 
   return (
-    <main id="main-content" className="flex max-w-6xl flex-col gap-5">
-      <PageHeader title="Settings" />
+    <main id="main-content" className="flex flex-col gap-6 md:gap-8">
+      <PageHeader
+        title="Settings"
+        description="What families see on your booking page and what your agent knows about your school."
+      />
 
       <SettingsShell activeSection={section}>
-        <section className="flex flex-col gap-5" aria-labelledby="section-title">
-          <h2 id="section-title" className="text-lg font-semibold">
-            {meta.title}
-          </h2>
+        <section className="flex flex-col gap-6" aria-labelledby="section-title">
+          <div className="flex flex-col gap-1 border-b border-border pb-4">
+            <h2 id="section-title" className="text-lg font-semibold">
+              {meta.title}
+            </h2>
+            <p className="text-sm text-pretty text-muted-foreground">{meta.description}</p>
+          </div>
           <SectionContent
             section={section}
             schoolId={school.id}

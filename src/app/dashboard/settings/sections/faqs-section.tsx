@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,13 +47,20 @@ export function FaqsSection({ faqs }: { faqs: FaqItem[] }) {
         </p>
       ) : null}
       <section className="flex flex-col gap-3" aria-labelledby="faq-list">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 id="faq-list" className="text-sm font-semibold">
-            Your questions
-          </h3>
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {faqs.length} of {LIMITS.faqCount} used
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h3 id="faq-list" className="text-sm font-semibold">
+              Your questions
+            </h3>
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {faqs.length} of {LIMITS.faqCount} used
+            </p>
+          </div>
+          {atLimit ? null : (
+            <Button type="button" onClick={(event) => open(event.currentTarget, {})}>
+              Add a Question
+            </Button>
+          )}
         </div>
         {faqs.length === 0 ? (
           <EmptyState title="No questions yet">
@@ -60,9 +68,9 @@ export function FaqsSection({ faqs }: { faqs: FaqItem[] }) {
             pricing.
           </EmptyState>
         ) : (
-          <ul className="divide-y divide-border border-y border-border">
+          <ul className="divide-y divide-border rounded-lg border border-border bg-card px-4">
             {faqs.map((faq) => (
-              <li key={faq.id} id={`faq-${faq.id}`} className="flex flex-col gap-3 py-3">
+              <li key={faq.id} id={`faq-${faq.id}`} className="flex flex-col gap-3 py-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <h4 className="min-w-0 text-sm font-medium text-pretty">{faq.question}</h4>
                   <div className="flex flex-wrap items-start gap-2 sm:justify-end">
@@ -113,33 +121,28 @@ export function FaqsSection({ faqs }: { faqs: FaqItem[] }) {
           have. Delete one to make room for another.
         </Callout>
       ) : (
-        <div className="flex flex-col gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            className="self-start"
-            onClick={(event) => open(event.currentTarget, {})}
-          >
-            Add a Question
-          </Button>
-          <div className="flex flex-col gap-1">
-            <p className="text-xs text-muted-foreground">Starting points:</p>
-            <ul className="flex flex-wrap gap-x-3 gap-y-1">
-              {STARTER_QUESTIONS.map((question) => (
-                <li key={question}>
-                  <Button
-                    type="button"
-                    variant="link"
-                    className="h-auto text-left whitespace-normal"
-                    onClick={(event) => open(event.currentTarget, { question })}
-                  >
-                    {question}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        <section className="flex flex-col gap-2" aria-labelledby="faq-suggestions">
+          <h3 id="faq-suggestions" className="text-sm font-semibold">
+            Questions families often ask
+          </h3>
+          <p className="text-xs text-muted-foreground">Pick one to answer it.</p>
+          <ul className="flex flex-wrap gap-2">
+            {STARTER_QUESTIONS.map((question) => (
+              <li key={question} className="max-w-full">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-auto max-w-full text-left whitespace-normal"
+                  onClick={(event) => open(event.currentTarget, { question })}
+                >
+                  <Plus aria-hidden="true" />
+                  {question}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       <Dialog
         open={editor !== null}

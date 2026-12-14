@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { useId } from "react";
 import { Button } from "@/components/ui/button";
-import { sectionHref, type SectionId, SECTIONS } from "./sections";
+import { NativeSelect } from "@/components/ui/native-select";
+import { isSectionId, SECTION_GROUPS, sectionHref, type SectionId, SECTIONS } from "./sections";
 
 export function SettingsShell({
   activeSection,
@@ -13,44 +15,74 @@ export function SettingsShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-5 lg:flex-row lg:gap-8">
+    <div className="flex flex-col gap-6 lg:flex-row lg:gap-10">
+      <SectionPicker active={activeSection} />
       <SettingsNav active={activeSection} />
       <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }
 
-function SettingsNav({ active }: { active: SectionId }) {
-  const listRef = useRef<HTMLUListElement>(null);
-  useEffect(() => {
-    const list = listRef.current;
-    const current = list?.querySelector<HTMLElement>("a[aria-current='page']");
-    if (!list || !current || list.scrollWidth <= list.clientWidth) return;
-    list.scrollLeft = current.offsetLeft - (list.clientWidth - current.clientWidth) / 2;
-  }, []);
+/** Small screens get one labelled menu instead of a row of nine tabs that scrolls sideways. */
+function SectionPicker({ active }: { active: SectionId }) {
+  const router = useRouter();
+  const id = useId();
   return (
-    <nav aria-label="Settings categories" className="lg:w-44 lg:shrink-0 lg:self-start">
-      <ul
-        ref={listRef}
-        className="-mx-1 flex gap-1 overflow-x-auto overscroll-x-contain px-1 pb-1 lg:mx-0 lg:flex-col lg:overflow-x-visible lg:px-0 lg:pb-0"
+    <div className="flex flex-col gap-1.5 lg:hidden">
+      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+        Settings section
+      </label>
+      <NativeSelect
+        id={id}
+        value={active}
+        onChange={(event) => {
+          const next = event.target.value;
+          if (isSectionId(next)) router.push(sectionHref(next));
+        }}
       >
-        {SECTIONS.map((section) => (
-          <li key={section.id} className="shrink-0 lg:shrink">
-            <Button
-              asChild
-              variant={section.id === active ? "secondary" : "ghost"}
-              className="w-full justify-start"
-            >
-              <Link
-                href={sectionHref(section.id)}
-                aria-current={section.id === active ? "page" : undefined}
-              >
-                <span className="whitespace-nowrap">{section.label}</span>
-              </Link>
-            </Button>
-          </li>
+        {SECTION_GROUPS.map((group) => (
+          <optgroup key={group.id} label={group.label}>
+            {SECTIONS.filter((section) => section.group === group.id).map((section) => (
+              <option key={section.id} value={section.id}>
+                {section.label}
+              </option>
+            ))}
+          </optgroup>
         ))}
-      </ul>
+      </NativeSelect>
+    </div>
+  );
+}
+
+function SettingsNav({ active }: { active: SectionId }) {
+  return (
+    <nav
+      aria-label="Settings categories"
+      className="hidden lg:sticky lg:top-6 lg:flex lg:w-48 lg:shrink-0 lg:flex-col lg:gap-5 lg:self-start"
+    >
+      {SECTION_GROUPS.map((group) => (
+        <div key={group.id} className="flex flex-col gap-1">
+          <p className="px-3 text-xs font-medium text-muted-foreground">{group.label}</p>
+          <ul className="flex flex-col gap-0.5">
+            {SECTIONS.filter((section) => section.group === group.id).map((section) => (
+              <li key={section.id}>
+                <Button
+                  asChild
+                  variant={section.id === active ? "secondary" : "ghost"}
+                  className="w-full justify-start"
+                >
+                  <Link
+                    href={sectionHref(section.id)}
+                    aria-current={section.id === active ? "page" : undefined}
+                  >
+                    {section.label}
+                  </Link>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </nav>
   );
 }

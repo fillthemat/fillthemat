@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { FieldGroup as UiFieldGroup } from "@/components/ui/field";
 import { updateAgentAction } from "../actions";
 import { agentSchema, LIMITS } from "../schemas";
 import { Callout, FieldGroup, TextAreaField } from "../ui/controls";
@@ -39,7 +38,10 @@ export function AgentSection({
   return (
     <div className="grid gap-6 xl:grid-cols-(--settings-page-columns)">
       <form noValidate onSubmit={onSubmit} className="flex min-w-0 flex-col gap-5">
-        <UiFieldGroup>
+        <FieldGroup
+          title="Greeting"
+          description="The first message families see when they start a chat."
+        >
           <TextAreaField
             label="Welcome message"
             name="welcomeMessage"
@@ -49,9 +51,12 @@ export function AgentSection({
             helper="Leave blank to use a simple default greeting."
             placeholder="Hi! I can answer questions about our kids and adult classes and help you book a free trial…"
           />
-        </UiFieldGroup>
+        </FieldGroup>
 
-        <FieldGroup title="Tone and qualification questions">
+        <FieldGroup
+          title="Tone and qualification questions"
+          description="How your agent sounds and what it asks before suggesting a class."
+        >
           <TextAreaField
             label="Instructions for your agent"
             name="agentInstructions"
