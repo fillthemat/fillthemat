@@ -7,6 +7,9 @@ export const metadata: Metadata = {
   title: "Fillthemat",
   description:
     "AI-powered trial booking for martial arts schools. Convert leads into booked trial classes.",
+  other: {
+    "facebook-domain-verification": "zle4chddz4toilwk5971mjng3loji1",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
