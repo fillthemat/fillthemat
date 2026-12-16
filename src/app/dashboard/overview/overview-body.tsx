@@ -4,6 +4,7 @@ import type { CurrentSchool } from "@/lib/auth/current-school";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { publicSchoolUrl } from "@/lib/site-url";
+import { cn } from "@/lib/utils";
 import { markPreviewedAction, publishSchoolAction } from "../actions";
 import { sectionHref } from "../settings/sections";
 import { formatBookingConversion, formatCountLabel } from "./format";
@@ -29,6 +30,8 @@ export async function OverviewBody({
     hasOffering: metrics.active_trial_classes > 0,
     hasWindow: metrics.active_class_times > 0,
   });
+  // The first open step is where the owner should go next.
+  const nextStepId = steps.find((step) => !step.done)?.id;
   const emptyPublished =
     published &&
     metrics.upcoming_bookings === 0 &&
@@ -51,7 +54,7 @@ export async function OverviewBody({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 id="publication" className="text-base font-semibold">
+              <h2 id="publication" className="text-lg font-bold tracking-tight">
                 {published ? "Your booking page is live" : "Get your booking page live"}
               </h2>
               <Badge variant={published ? "success" : "muted"}>
@@ -86,13 +89,16 @@ export async function OverviewBody({
             </form>
             {published ? null : (
               <form action={publishSchoolAction}>
-                <Button type="submit">Publish</Button>
+                <Button type="submit">
+                  Publish
+                  <ArrowRight aria-hidden="true" />
+                </Button>
               </form>
             )}
           </div>
         </div>
         {published ? null : (
-          <ol className="grid gap-2 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ol className="grid gap-2.5 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-3">
             {steps.map((step) => (
               <li key={step.id} className="flex items-start gap-2.5 text-sm">
                 {step.done ? (
@@ -100,10 +106,18 @@ export async function OverviewBody({
                 ) : (
                   <Circle
                     aria-hidden="true"
-                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                    className={cn(
+                      "mt-0.5 size-4 shrink-0",
+                      step.id === nextStepId ? "text-brand" : "text-muted-foreground",
+                    )}
                   />
                 )}
-                <span className={step.done ? "text-muted-foreground" : "text-foreground"}>
+                <span
+                  className={cn(
+                    step.done ? "text-muted-foreground" : "text-foreground",
+                    step.id === nextStepId && "font-semibold",
+                  )}
+                >
                   <span className="sr-only">{step.done ? "Done: " : "To do: "}</span>
                   {step.href && !step.done ? (
                     <Link href={step.href} className="underline underline-offset-4">

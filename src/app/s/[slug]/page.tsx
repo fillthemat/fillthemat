@@ -1,8 +1,23 @@
+import { MapPin } from "lucide-react";
 import { notFound } from "next/navigation";
 import { BookingChat } from "@/components/booking-chat";
+import { LogoMark } from "@/components/brand/logo";
 import { LandingSession } from "@/components/landing-session";
+import { brandStyle } from "@/lib/brand-color";
 import { getSchoolForLandingAccess, loadSchoolCatalog } from "@/lib/schools/public";
 
+function ageLabel(min: number | null, max: number | null): string | null {
+  if (min != null && max != null) return `Ages ${min}–${max}`;
+  if (min != null) return `Ages ${min}+`;
+  if (max != null) return `Up to age ${max}`;
+  return null;
+}
+
+/**
+ * A school's public booking page. Prospects mostly arrive from an ad on their
+ * phone, so the assistant and Book Trial come first, then what they'd want to
+ * know before booking. The page wears the school's own accent colour.
+ */
 export default async function PublicSchoolPage({
   params,
   searchParams,
@@ -20,29 +35,187 @@ export default async function PublicSchoolPage({
 
   const catalog = await loadSchoolCatalog(school.id);
   const location = [school.address, school.city].filter(Boolean).join(", ") || null;
+  const offerings = catalog.offerings.filter((offering) => offering.active);
+  const arrival = [
+    { title: "Your first class", body: school.trialGuidance },
+    { title: "Finding us", body: school.accessNotes },
+    { title: "Parking", body: school.parkingNotes },
+  ].filter((item): item is { title: string; body: string } => Boolean(item.body?.trim()));
 
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-lg flex-col gap-6 px-4 py-8">
+    <div style={brandStyle(school.primaryColor)} className="flex min-h-full flex-col">
       <LandingSession slug={school.slug} preview={isPreview || !published} />
-      {school.logoUrl ? (
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 -z-10 h-[28rem] bg-[radial-gradient(ellipse_at_top,var(--brand-soft),transparent_70%)]"
+      />
+      <main className="mx-auto grid w-full max-w-6xl flex-1 gap-10 px-4 pt-8 pb-16 md:px-8 md:pt-14 lg:grid-cols-[1fr_26rem] lg:gap-14">
+        <div className="flex flex-col gap-8 lg:sticky lg:top-8 lg:order-2 lg:self-start">
+          <header className="flex flex-col gap-4 lg:hidden">
+            <SchoolIdentity name={school.name} logoUrl={school.logoUrl} location={location} />
+          </header>
+          <BookingChat
+            slug={school.slug}
+            schoolName={school.name}
+            location={location}
+            offerings={catalog.offerings}
+            welcomeMessage={school.welcomeMessage}
+            preview={isPreview || !published}
+          />
+        </div>
+
+        <div className="flex flex-col gap-14 lg:order-1">
+          <header className="hidden flex-col gap-6 lg:flex">
+            <SchoolIdentity name={school.name} logoUrl={school.logoUrl} location={location} large />
+            <p className="max-w-xl text-lg text-muted-foreground">
+              Ask anything about classes, ages or what to bring, then book a trial class in a couple
+              of taps.
+            </p>
+          </header>
+
+          {offerings.length > 0 ? (
+            <section aria-labelledby="classes-heading" className="flex flex-col gap-5">
+              <h2 id="classes-heading" className="text-2xl font-extrabold tracking-tight">
+                Trial classes
+              </h2>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {offerings.map((offering) => (
+                  <li
+                    key={offering.id}
+                    className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="text-lg font-bold tracking-tight">{offering.name}</h3>
+                      {ageLabel(offering.minimumAge, offering.maximumAge) ? (
+                        <span className="shrink-0 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-bold text-foreground">
+                          {ageLabel(offering.minimumAge, offering.maximumAge)}
+                        </span>
+                      ) : null}
+                    </div>
+                    {offering.description ? (
+                      <p className="line-clamp-4 text-sm leading-relaxed text-muted-foreground">
+                        {offering.description}
+                      </p>
+                    ) : null}
+                    {offering.attire ? (
+                      <p className="mt-auto text-sm">
+                        <span className="font-semibold">Wear: </span>
+                        <span className="text-muted-foreground">{offering.attire}</span>
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {arrival.length > 0 ? (
+            <section aria-labelledby="arrival-heading" className="flex flex-col gap-5">
+              <h2 id="arrival-heading" className="text-2xl font-extrabold tracking-tight">
+                Before you arrive
+              </h2>
+              <dl className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border">
+                {arrival.map((item) => (
+                  <div key={item.title} className="flex flex-col gap-1.5 bg-card p-5">
+                    <dt className="text-sm font-bold">{item.title}</dt>
+                    <dd className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
+                      {item.body}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ) : null}
+
+          {school.pricing?.trim() ? (
+            <section aria-labelledby="pricing-heading" className="flex flex-col gap-5">
+              <h2 id="pricing-heading" className="text-2xl font-extrabold tracking-tight">
+                Membership and pricing
+              </h2>
+              <p className="rounded-2xl border border-border bg-card p-5 text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
+                {school.pricing}
+              </p>
+            </section>
+          ) : null}
+
+          {catalog.faqs.length > 0 ? (
+            <section aria-labelledby="faq-heading" className="flex flex-col gap-5">
+              <h2 id="faq-heading" className="text-2xl font-extrabold tracking-tight">
+                Questions families ask
+              </h2>
+              <div className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-card">
+                {catalog.faqs.map((faq) => (
+                  <details key={faq.question} className="group px-5 py-4">
+                    <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-4 font-semibold">
+                      {faq.question}
+                      <span
+                        aria-hidden="true"
+                        className="text-xl leading-none text-brand transition-transform group-open:rotate-45"
+                      >
+                        +
+                      </span>
+                    </summary>
+                    <p className="pt-2 text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
+                      {faq.answer}
+                    </p>
+                  </details>
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </div>
+      </main>
+      <footer className="border-t border-border">
+        <p className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 py-6 text-xs text-muted-foreground md:px-8">
+          <LogoMark className="size-4" />
+          Bookings by Fill the Mat
+        </p>
+      </footer>
+    </div>
+  );
+}
+
+function SchoolIdentity({
+  name,
+  logoUrl,
+  location,
+  large = false,
+}: {
+  name: string;
+  logoUrl: string | null;
+  location: string | null;
+  large?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      {logoUrl ? (
         <img
-          src={school.logoUrl}
-          alt={`${school.name} logo`}
-          className="h-auto max-h-24 w-auto max-w-full self-start object-contain object-left"
+          src={logoUrl}
+          alt={`${name} logo`}
+          className={
+            large
+              ? "h-auto max-h-28 w-auto max-w-[60%] self-start object-contain object-left"
+              : "h-auto max-h-16 w-auto max-w-[60%] self-start object-contain object-left"
+          }
         />
       ) : null}
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">{school.name}</h1>
-        {location ? <p className="text-page-600">{location}</p> : null}
+      <div className="flex flex-col gap-2">
+        <h1
+          className={
+            large
+              ? "text-5xl leading-[1.05] font-extrabold tracking-tight xl:text-6xl"
+              : "text-3xl leading-tight font-extrabold tracking-tight"
+          }
+        >
+          {name}
+        </h1>
+        {location ? (
+          <p className="flex items-center gap-1.5 text-muted-foreground">
+            <MapPin aria-hidden="true" className="size-4 text-brand" />
+            {location}
+          </p>
+        ) : null}
       </div>
-      <BookingChat
-        slug={school.slug}
-        schoolName={school.name}
-        location={location}
-        offerings={catalog.offerings}
-        welcomeMessage={school.welcomeMessage}
-        preview={isPreview || !published}
-      />
-    </main>
+    </div>
   );
 }

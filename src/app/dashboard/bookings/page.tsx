@@ -69,15 +69,23 @@ export default async function BookingsPage({
         description="Trial classes families have booked. Mark who showed up after each class."
       />
       <nav aria-label="Booking filters" className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-1">
+        <div className="flex gap-1 rounded-full border border-border bg-card p-1">
           {FILTERS.map((item) => {
             const current = item.id === activeFilter;
             return (
-              <Button key={item.id} asChild variant={current ? "secondary" : "ghost"} size="sm">
-                <Link href={item.href} aria-current={current ? "page" : undefined}>
-                  {item.label}
-                </Link>
-              </Button>
+              <Link
+                key={item.id}
+                href={item.href}
+                aria-current={current ? "page" : undefined}
+                className={cn(
+                  "inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:outline-none md:min-h-8",
+                  current
+                    ? "bg-foreground text-background"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {item.label}
+              </Link>
             );
           })}
         </div>
@@ -211,7 +219,13 @@ export default async function BookingsPage({
 function StatusBadges({ status, preview }: { status: string; preview: boolean }) {
   return (
     <span className="flex flex-wrap gap-1">
-      <Badge variant={bookingStatusVariant(status)}>{formatBookingStatus(status)}</Badge>
+      <Badge variant={bookingStatusVariant(status)}>
+        {/* A live booking gets the accent dot; past states stay quiet. */}
+        {status === "booked" ? (
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />
+        ) : null}
+        {formatBookingStatus(status)}
+      </Badge>
       {/* Owner test bookings from the preview page, kept out of overview metrics. */}
       {preview ? <Badge variant="outline">Preview</Badge> : null}
     </span>

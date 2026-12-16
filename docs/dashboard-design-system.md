@@ -5,34 +5,36 @@ reference for owner UI.
 
 ## Kit
 
-- **shadcn/ui** style `radix-nova`, **Radix** primitives (`radix-ui`), Tailwind v4, existing Geist fonts.
+- **shadcn/ui** style `radix-nova`, **Radix** primitives (`radix-ui`), Tailwind v4.
+- Type: **Plus Jakarta Sans** (`next/font/google`, `--font-brand`) for everything; Geist Mono for codes.
 - Source lives in `src/components/ui/`. App chrome lives in `src/components/dashboard/`.
 - One variant helper: `class-variance-authority`. One class merger: `cn` in `src/lib/utils.ts`, built from `clsx` + `tailwind-merge`.
 - Config: `components.json`. Do not install the full registry, charts, data-table kits, or a theme switcher.
 
+## Identity
+
+Set with Juice 1 in December 2026 (`bun run ui:redesign home --fresh`):
+warm near-black surfaces, bold geometric type and one signal-orange accent
+(`--brand`, `#ff511c`). Orange marks the one primary action, where you are
+(nav icon) and live status (the Booked dot); never decoration. Text on orange
+is near-black for contrast. One dark palette serves the landing page, sign-in,
+dashboard and public booking pages; tokens live in `src/app/globals.css`.
+
+A school's public page swaps the accent for the school's own colour
+(`brandStyle` in `src/lib/brand-color.ts`), choosing black or white text on it.
+
 ## Tokens
 
-Semantic colors are CSS variables. Public and auth pages keep the global
-`--background` / `--foreground` pair (`#ffffff` / `#171717` in `:root`,
-`#0a0a0a` / `#ededed` on `html.dark`).
-
-Dashboard canvas and raised surfaces are scoped:
-
-- `.dashboard` — charcoal page background and the same semantic tokens.
-- `[data-dashboard-theme]` — same tokens on portaled overlays (AlertDialog).
-- Component tokens (`--card`, `--muted`, `--primary`, …) are also set on
-  `html.dark` so a portal to `document.body` does not lose the palette.
-
-| Token                             | Use                                         |
-| --------------------------------- | ------------------------------------------- |
-| `--background` / `--foreground`   | Canvas and copy                             |
-| `--card` / `--popover`            | Raised surfaces and dialogs                 |
-| `--muted` / `--muted-foreground`  | Secondary regions and metadata              |
-| `--border` / `--input` / `--ring` | Hairlines, fields, focus                    |
-| `--primary`                       | Neutral primary action (near-white on dark) |
-| `--secondary` / `--accent`        | Quiet fills                                 |
-| `--destructive`                   | Destructive actions and errors              |
-| `--success` / `--warning`         | Status only, never as the only cue          |
+| Token                             | Use                                    |
+| --------------------------------- | -------------------------------------- |
+| `--background` / `--foreground`   | Canvas and copy                        |
+| `--card` / `--popover`            | Raised surfaces and dialogs            |
+| `--muted` / `--muted-foreground`  | Secondary regions and metadata         |
+| `--border` / `--input` / `--ring` | Hairlines, fields, focus               |
+| `--primary` / `--brand`           | The primary action and accent (orange) |
+| `--secondary` / `--accent`        | Quiet fills                            |
+| `--destructive`                   | Destructive actions and errors         |
+| `--success` / `--warning`         | Status only, never as the only cue     |
 
 Pages must not invent new palettes. Status always includes a word label.
 
@@ -40,7 +42,7 @@ Pages must not invent new palettes. Status always includes a word label.
 
 `/dashboard` uses one grouped summary surface (border, equal cell padding,
 desktop dividers, stacked mobile cells) — not three decorative cards. Metric
-values are 28–32px semibold tabular numerals; labels 14px; evidence 12–14px.
+values are 36–44px semibold tabular numerals; labels 14px; evidence 12–14px.
 Each cell is label → value → scope → optional real text link. No gradient
 fills, metric icons, or unmeasured growth cues. Conversion is undefined (`—`)
 when there are no eligible sessions; `0%` only when eligible sessions exist
@@ -48,12 +50,13 @@ and none converted.
 
 ## Typography and spacing
 
-- Geist Sans. Default UI `text-sm` (14px). Metadata `text-xs` (12px).
-- Page title 22–24px (`PageHeader`). Section heading 16–18px.
+- Plus Jakarta Sans. Default UI `text-sm` (14px). Metadata `text-xs` (12px).
+- Page title 28–32px extrabold (`PageHeader`). Section heading 16–18px bold.
+  Table headers and eyebrows are 11–12px bold uppercase with wide tracking.
 - 4px base scale. 8px inside tight groups, 12–16px between related controls,
   20–24px between sections. Page padding 16px mobile, 24px desktop.
-- Controls 44px tall on small screens, 36px on `md+`. Radius 6–8px on controls,
-  8–12px on panels. Pills are for badges and segmented filters only.
+- Controls 44px tall on small screens, 40px (`sm` 32px) on `md+`. Buttons are
+  pills; fields 12px radius; panels 16px (`rounded-lg`).
 
 ## Components
 
@@ -94,7 +97,7 @@ import { Textarea } from "@/components/ui/textarea";
 `size`: `default` | `sm` | `lg` | `icon`  
 `asChild` merges onto a Radix trigger or `Link`.
 
-Primary action per task area uses `default`. Cancel uses `destructive`
+Primary action per task area uses `default` (orange). Cancel uses `destructive`
 (outline treatment, not a solid red fill). Routine secondary actions use
 `outline`.
 
