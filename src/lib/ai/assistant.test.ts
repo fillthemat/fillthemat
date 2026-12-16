@@ -284,6 +284,18 @@ describe("the assistant's completed reply", () => {
     });
   });
 
+  it("asks the Gateway to cache the prompt, tagged with the feature and school", async () => {
+    const model = scriptedModel(textStep("Hi!"));
+
+    await completedReply({ ...input, model });
+
+    expect(model.doGenerateCalls[0]?.providerOptions?.gateway).toEqual({
+      caching: "auto",
+      tags: ["feature:booking-chat"],
+      user: school.id,
+    });
+  });
+
   it("returns the id of the model that wrote the reply and a short hash of the platform instructions it followed", async () => {
     const reply = await completedReply({
       ...input,

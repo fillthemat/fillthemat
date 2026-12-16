@@ -54,6 +54,9 @@ async function createAssistant({
     stopWhen: isStepCount(MAX_AGENT_STEPS),
     providerOptions: {
       gateway: {
+        // Anthropic caches only where a request marks it; the Gateway marks
+        // the instructions and tools, which repeat on every step of a turn.
+        caching: "auto",
         tags: ["feature:booking-chat"],
         user: school.id,
       },
