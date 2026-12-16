@@ -104,13 +104,13 @@ function ContactLinks({ email, phone }: { email: string | null; phone: string | 
   return (
     <p className="text-sm text-muted-foreground">
       {email ? (
-        <a href={`mailto:${email}`} className="break-all underline-offset-4 hover:underline">
+        <a href={`mailto:${email}`} className="wrap-break-word underline-offset-4 hover:underline">
           {email}
         </a>
       ) : null}
       {email && phone ? " · " : null}
       {phone ? (
-        <a href={`tel:${phone}`} className="underline-offset-4 hover:underline">
+        <a href={`tel:${phone}`} className="whitespace-nowrap underline-offset-4 hover:underline">
           {phone}
         </a>
       ) : null}

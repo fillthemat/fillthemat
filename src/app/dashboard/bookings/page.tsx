@@ -19,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import { sectionHref } from "../settings/sections";
 import { updateAttendanceAction } from "./actions";
 import { loadBookings } from "./queries";
@@ -186,6 +187,7 @@ export default async function BookingsPage({
                         status={booking.status}
                         startAt={new Date(booking.start_at)}
                         now={now}
+                        className="flex-nowrap"
                       />
                     </TableCell>
                   </TableRow>
@@ -211,12 +213,15 @@ function StatusBadges({ status, preview }: { status: string; preview: boolean })
 
 function ContactLine({ name, email }: { name: string; email: string | null }) {
   return (
-    <span className="break-all">
+    <span>
       {name}
       {email ? (
         <>
           {" · "}
-          <a href={`mailto:${email}`} className="underline-offset-4 hover:underline">
+          <a
+            href={`mailto:${email}`}
+            className="wrap-break-word underline-offset-4 hover:underline"
+          >
             {email}
           </a>
         </>
@@ -230,18 +235,21 @@ function BookingActions({
   status,
   startAt,
   now,
+  className,
 }: {
   id: string;
   status: string;
   startAt: Date;
   now: Date;
+  /** The table keeps a row's actions on one line; the mobile card lets them wrap. */
+  className?: string;
 }) {
   const canAttend = status !== "cancelled";
   const canCancel = status === "booked" && startAt > now;
   if (!canAttend && !canCancel) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className={cn("flex flex-wrap items-center gap-1", className)}>
       {canAttend ? (
         <>
           <form action={updateAttendanceAction}>

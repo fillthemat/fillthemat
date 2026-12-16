@@ -134,3 +134,26 @@ One page heading. No default subtitle. Navigation items are label-only.
 Helpers stay only when they add a fact the label does not already convey
 (locks, floors, internal-only email, timezone). Owner-facing language uses
 “trial classes” and “class times”, not “offerings” or “windows”.
+
+## Review the rendered page
+
+Code that reads well can still render crooked. Before a UI change ships, look
+at it: `bun run ui:review` (needs `bun dev`'s local stack) renders every public
+and owner page at 390px and 1280px, saves full-page screenshots to
+`test-results/ui-review/`, and attaches them to the Playwright HTML report (CI
+uploads it as `playwright-report`). It fails when a page scrolls sideways or a
+dashboard control is under 44px tall on mobile.
+
+The automated checks catch only overflow and tap height. Open the screenshots
+of each page you changed, at both widths, and check:
+
+- **Alignment.** Edges of headings, fields, tables and panels line up on one
+  left edge; buttons in a row share a baseline and height.
+- **Wrapping.** No word, email, phone number or date breaks mid-token; a row's
+  actions stay on one line in tables.
+- **Hierarchy.** One page heading; section headings, labels and metadata step
+  down in size as in "Typography and spacing".
+- **Spacing.** Gaps follow the 4px scale and match between sibling sections;
+  nothing touches a border.
+- **Consistency.** The same thing looks the same on every page (status badges,
+  primary action, empty states).
