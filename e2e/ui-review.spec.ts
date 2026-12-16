@@ -22,7 +22,6 @@ const VIEWPORTS = [
 const PUBLIC_PAGES = [
   { name: "home", path: "/" },
   { name: "sign-in", path: "/sign-in" },
-  { name: "school-page", path: "/s/openmat" },
   { name: "privacy", path: "/privacy" },
   { name: "terms", path: "/terms" },
   { name: "data-deletion", path: "/data-deletion" },
@@ -32,6 +31,8 @@ const OWNER_PAGES = [
   { name: "overview", path: "/dashboard" },
   { name: "bookings", path: "/dashboard/bookings" },
   { name: "leads", path: "/dashboard/leads" },
+  // The seeded school is unpublished; owners see its public page in preview.
+  { name: "school-page", path: "/s/openmat?preview=1" },
   ...SECTION_IDS.map((id) => ({ name: `settings-${id}`, path: sectionHref(id) })),
 ] as const;
 
@@ -164,7 +165,7 @@ for (const viewport of VIEWPORTS) {
       for (const { name, path: url } of OWNER_PAGES) {
         await test.step(name, async () => {
           await page.goto(url);
-          await review(page, name, viewport, { dashboard: true });
+          await review(page, name, viewport, { dashboard: url.startsWith("/dashboard") });
         });
       }
     });

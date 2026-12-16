@@ -26,64 +26,40 @@
   --radius: 0.5rem;
 }
 
-html.dark {
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  /* Native controls (select, time, number, color) follow the dark surface. */
-  color-scheme: dark;
-  --card: #1c1c20;
-  --card-foreground: #ededed;
-  --popover: #1c1c20;
-  --popover-foreground: #ededed;
-  --primary: #e8e8ec;
-  --primary-foreground: #141416;
-  --secondary: #27272c;
-  --secondary-foreground: #e8e8ec;
-  --muted: #27272c;
-  --muted-foreground: #b0b0b8;
-  --accent: #2c2c32;
-  --accent-foreground: #e8e8ec;
-  --destructive: #f87171;
-  --border: #3a3a42;
-  --input: #3a3a42;
-  --ring: #c4c4cc;
-  --success: #4ade80;
-  --success-foreground: #052e16;
-  --warning: #fbbf24;
-  --warning-foreground: #422006;
-}
-
 /*
-  Dashboard canvas is charcoal, slightly above the global near-black page
-  background. Component tokens live on html.dark so portaled dialogs keep
-  the same palette; [data-dashboard-theme] repeats them as a belt-and-suspenders
-  strategy when a portal is rendered outside .dashboard.
+  Fill the Mat identity: warm near-black, one signal-orange accent, bold type.
+  The orange is for the one primary action, the current place and live
+  status, never decoration. Text on orange is near-black (contrast 6.4:1).
 */
+html.dark,
 .dashboard,
 [data-dashboard-theme] {
-  --background: #161618;
-  --foreground: #f2f2f4;
-  --card: #1e1e22;
-  --card-foreground: #f2f2f4;
-  --popover: #1e1e22;
-  --popover-foreground: #f2f2f4;
-  --primary: #ececf0;
-  --primary-foreground: #161618;
-  --secondary: #2a2a30;
-  --secondary-foreground: #ececf0;
-  --muted: #2a2a30;
-  --muted-foreground: #b4b4bc;
-  --accent: #303036;
-  --accent-foreground: #ececf0;
-  --destructive: #f87171;
-  --border: #3c3c44;
-  --input: #3c3c44;
-  --ring: #c8c8d0;
-  --success: #4ade80;
-  --success-foreground: #052e16;
-  --warning: #fbbf24;
-  --warning-foreground: #422006;
+  /* Native controls (select, time, number, color) follow the dark surface. */
   color-scheme: dark;
+  --background: #0c0b0d;
+  --foreground: #f4f3f6;
+  --card: #141316;
+  --card-foreground: #f4f3f6;
+  --popover: #19181b;
+  --popover-foreground: #f4f3f6;
+  --primary: #ff511c;
+  --primary-foreground: #0c0b0d;
+  --secondary: #1f1d21;
+  --secondary-foreground: #f4f3f6;
+  --muted: #1c1a1e;
+  --muted-foreground: #a3a0a7;
+  --accent: #252328;
+  --accent-foreground: #f4f3f6;
+  --destructive: #ff6b6b;
+  --border: #2a282d;
+  --input: #34313a;
+  --ring: #ff7a4d;
+  --success: #3dd68c;
+  --success-foreground: #04170d;
+  --warning: #ffc53d;
+  --warning-foreground: #2a1c00;
+  --brand: #ff511c;
+  --brand-soft: #ff511c1f;
 }
 
 .dashboard {
@@ -115,11 +91,14 @@ html.dark {
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --font-sans: var(--font-brand);
   --font-mono: var(--font-geist-mono);
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
 }
 
 /*
@@ -143,9 +122,9 @@ html.dark {
   --color-page-accent-default: #111111;
 
   --tracking-eyebrow: 0.2em;
-  --text-metric: 1.75rem;
-  --text-metric-lg: 2rem;
-  --text-page-title: 1.375rem;
+  --text-metric: 2.25rem;
+  --text-metric-lg: 2.75rem;
+  --text-page-title: 1.75rem;
   --container-preview-logo: 60%;
   --settings-page-columns: minmax(0, 1fr) 18rem;
 }
@@ -153,7 +132,7 @@ html.dark {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-brand), ui-sans-serif, system-ui, sans-serif;
 }
 
 @media (prefers-reduced-motion: reduce) {

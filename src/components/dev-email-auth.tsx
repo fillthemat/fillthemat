@@ -38,8 +38,10 @@ export function DevEmailAuth() {
   };
 
   return (
-    <form className="flex flex-col gap-3 rounded-xl border border-dashed border-page-700 p-4">
-      <p className="text-xs tracking-wide text-page-500 uppercase">Local email auth</p>
+    <form className="flex flex-col gap-3 rounded-xl border border-dashed border-input p-4">
+      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+        Local email auth
+      </p>
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor={`${id}-email`}>Email</FieldLabel>
@@ -83,7 +85,7 @@ export function DevEmailAuth() {
           Sign up
         </Button>
       </div>
-      <p className="text-xs text-page-500">
+      <p className="text-xs text-muted-foreground">
         Seeded owner: owner@local.test / local-dev-password. Not shown in production builds.
       </p>
     </form>
