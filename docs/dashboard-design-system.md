@@ -157,3 +157,26 @@ of each page you changed, at both widths, and check:
   nothing touches a border.
 - **Consistency.** The same thing looks the same on every page (status badges,
   primary action, empty states).
+
+### Ask the design model
+
+Coding agents reason about code, so a page can pass every check and still feel
+assembled rather than designed. For a page that needs a better layout, not a
+fix, ask Juice 1, a design model on the AI Gateway (`juice/juice-1`):
+
+```bash
+bun run ui:review
+bun run ui:redesign bookings --brief "Make the row actions easier to scan"
+```
+
+It sends the page's two `ui:review` screenshots and this document to Juice 1
+and writes `test-results/ui-redesign/<page>.html`, plus the design rendered at
+1280px and 390px next to the originals. Treat the HTML as a reference: rebuild
+the layout, grouping and hierarchy worth keeping with `src/components/ui/` and
+these tokens, then run `ui:review` again. Do not paste its markup or styles.
+
+- Needs AI Gateway credentials (`bunx vercel env pull`, or `AI_GATEWAY_API_KEY`).
+- A run takes one to three minutes and roughly $0.10–0.50, so it is manual and
+  never runs in CI.
+- Juice 1 offers no zero data retention. Run it only against the local stack's
+  seed data, never screenshots of a real school's bookings or leads.

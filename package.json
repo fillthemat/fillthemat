@@ -26,6 +26,7 @@
     "test:e2e": "playwright test",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "typecheck": "bun run --bun next typegen && bun check",
+    "ui:redesign": "bun scripts/ui-redesign.ts",
     "ui:review": "playwright test e2e/ui-review.spec.ts",
     "vercel": "bunx vercel@63.1.2",
     "vercel:deploy": "bunx vercel",

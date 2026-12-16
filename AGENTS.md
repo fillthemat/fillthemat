@@ -20,7 +20,10 @@ Before opening a PR, run `bun run verify`.
 
 Judge a UI change by the rendered page, not the code. Run `bun run ui:review`
 and open the screenshots it writes to `test-results/ui-review/` for every page
-you touched, at both widths. Fix what looks off before opening a PR. See
+you touched, at both widths. Fix what looks off before opening a PR. For a
+page that needs more than a fix, run `bun run ui:redesign <page>` to get a
+redesign from Juice 1, a design model, and rebuild what's worth keeping with
+our components. See
 "Review the rendered page" in [docs/dashboard-design-system.md](docs/dashboard-design-system.md).
 
 ## Local development
