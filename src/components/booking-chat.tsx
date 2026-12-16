@@ -50,6 +50,14 @@ function lastProposedTrial(messages: AssistantUIMessage[]): ProposedTrial | null
   return proposedTrial;
 }
 
+/** One tap is easier than typing on a phone; these cover what most families ask first. */
+const STARTERS = [
+  "I'm a complete beginner",
+  "Classes for my child",
+  "When can I try a class?",
+  "What should I bring?",
+] as const;
+
 export function BookingChat({
   slug,
   schoolName,
@@ -139,6 +147,21 @@ export function BookingChat({
             <p className="max-w-[85%] self-start rounded-2xl rounded-bl-md bg-secondary px-4 py-3">
               {welcomeMessage}
             </p>
+          ) : null}
+          {messages.length === 0 && !messageLimitReached ? (
+            <ul aria-label="Suggested questions" className="mt-1 flex flex-wrap gap-2">
+              {STARTERS.map((starter) => (
+                <li key={starter}>
+                  <button
+                    type="button"
+                    onClick={() => void sendMessage({ text: starter })}
+                    className="min-h-10 rounded-full border border-input px-3.5 py-2 text-left text-sm font-semibold hover:border-ring hover:bg-brand-soft focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none"
+                  >
+                    {starter}
+                  </button>
+                </li>
+              ))}
+            </ul>
           ) : null}
           {messages.map((message) =>
             message.parts.some((part) => part.type === "text") ? (

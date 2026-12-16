@@ -19,7 +19,7 @@ export function formatBookingStatus(status: string): string {
 }
 
 export function formatEmailState(state: string | undefined): string {
-  if (!state) return "—";
+  if (!state) return "Not sent";
   return EMAIL_STATE_LABELS[state] ?? state;
 }
 

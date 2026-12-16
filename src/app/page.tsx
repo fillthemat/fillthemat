@@ -2,10 +2,10 @@ import { ArrowRight, CalendarCheck, Check, MessageCircle, Sparkles, X } from "lu
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
-import { ContinueWithFacebook } from "@/components/continue-with-facebook";
-import { ContinueWithGoogle } from "@/components/continue-with-google";
+import { DashboardDemo } from "@/components/marketing/dashboard-demo";
 import { PhoneChatDemo } from "@/components/marketing/phone-chat-demo";
 import { SiteFooter } from "@/components/site-footer";
+import { Button } from "@/components/ui/button";
 import { getCurrentSchool } from "@/lib/auth/current-school";
 import { getCurrentUser } from "@/lib/auth/current-user";
 
@@ -32,15 +32,6 @@ const COMPARISON = [
   { before: "You chase people by hand", after: "Confirmations and reminders go out for you" },
   { before: "You find out at the door", after: "You see who's coming before class" },
 ];
-
-function SignUpButtons() {
-  return (
-    <div className="flex flex-col gap-3 sm:flex-row">
-      <ContinueWithFacebook />
-      <ContinueWithGoogle />
-    </div>
-  );
-}
 
 export default async function HomePage({
   searchParams,
@@ -88,7 +79,7 @@ export default async function HomePage({
               Sign in
             </Link>
             <a
-              href="#get-started"
+              href="/sign-in"
               className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 font-bold text-primary-foreground hover:bg-brand/90"
             >
               Get started
@@ -118,8 +109,18 @@ export default async function HomePage({
                 It answers prospects the moment they ask, books their trial class, and shows you
                 who&apos;s coming.
               </p>
-              <div id="get-started" className="flex scroll-mt-24 flex-col gap-3">
-                <SignUpButtons />
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <Button asChild size="lg" className="px-7 text-base">
+                    <Link href="/sign-in">
+                      Set up your school
+                      <ArrowRight aria-hidden="true" />
+                    </Link>
+                  </Button>
+                  <Button asChild size="lg" variant="outline" className="px-7 text-base">
+                    <a href="#how-it-works">See how it works</a>
+                  </Button>
+                </div>
                 <p className="text-sm text-muted-foreground">
                   Set up in minutes. Prospects never need an account.
                 </p>
@@ -164,6 +165,27 @@ export default async function HomePage({
                 </li>
               ))}
             </ol>
+          </div>
+        </section>
+
+        <section aria-labelledby="dashboard-heading" className="border-t border-border">
+          <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-20 md:px-8 md:py-28 lg:grid-cols-[0.8fr_1.2fr]">
+            <div className="flex flex-col gap-5">
+              <p className="text-xs font-bold tracking-[0.16em] text-brand uppercase">
+                Your dashboard
+              </p>
+              <h2
+                id="dashboard-heading"
+                className="text-4xl leading-[1.05] font-extrabold tracking-[-0.03em] text-balance md:text-5xl"
+              >
+                Know who&apos;s on the mat before class.
+              </h2>
+              <p className="max-w-md text-lg text-pretty text-muted-foreground">
+                Every booked trial lands in one list with the family&apos;s details. Mark who showed
+                up after class, and call back the leads your assistant couldn&apos;t book.
+              </p>
+            </div>
+            <DashboardDemo />
           </div>
         </section>
 

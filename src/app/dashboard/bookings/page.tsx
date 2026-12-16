@@ -140,6 +140,7 @@ export default async function BookingsPage({
                     <ContactLine
                       name={booking.contact_name_snapshot}
                       email={booking.contact_email_snapshot}
+                      phone={booking.contact_phone_snapshot}
                     />
                   </dd>
                   <dt className="text-muted-foreground">Confirmation email</dt>
@@ -152,7 +153,7 @@ export default async function BookingsPage({
                   status={booking.status}
                   startAt={new Date(booking.start_at)}
                   now={now}
-                  className="flex-nowrap *:flex-1 **:[button]:w-full [&>form:not(:has(button))]:hidden"
+                  layout="card"
                 />
               </li>
             ))}
@@ -190,6 +191,7 @@ export default async function BookingsPage({
                       <ContactLine
                         name={booking.contact_name_snapshot}
                         email={booking.contact_email_snapshot}
+                        phone={booking.contact_phone_snapshot}
                         stacked
                       />
                     </TableCell>
@@ -236,26 +238,32 @@ function StatusBadges({ status, preview }: { status: string; preview: boolean })
 function ContactLine({
   name,
   email,
+  phone = null,
   stacked = false,
 }: {
   name: string;
   email: string | null;
+  phone?: string | null;
   stacked?: boolean;
 }) {
+  const links = [
+    email ? { href: `mailto:${email}`, label: email } : null,
+    phone ? { href: `tel:${phone.replace(/[^\d+]/g, "")}`, label: phone } : null,
+  ].filter((link): link is { href: string; label: string } => link != null);
   return (
     <span className={cn(stacked && "flex flex-col gap-0.5")}>
       <span className={cn(stacked && "text-foreground")}>{name}</span>
-      {email ? (
-        <>
+      {links.map((link) => (
+        <span key={link.href}>
           {stacked ? null : " · "}
           <a
-            href={`mailto:${email}`}
-            className="wrap-break-word underline-offset-4 hover:underline"
+            href={link.href}
+            className="wrap-break-word whitespace-nowrap underline-offset-4 hover:underline"
           >
-            {email}
+            {link.label}
           </a>
-        </>
-      ) : null}
+        </span>
+      ))}
     </span>
   );
 }
@@ -266,17 +274,41 @@ function BookingActions({
   startAt,
   now,
   className,
+  layout = "row",
 }: {
   id: string;
   status: string;
   startAt: Date;
   now: Date;
-  /** The table keeps a row's actions on one line; the mobile card lets them wrap. */
   className?: string;
+  /**
+   * "row" keeps a table row's actions on one line. "card" gives the phone
+   * card two even attendance buttons and sets Cancel apart, so a coach
+   * marking attendance between classes can't hit it by accident.
+   */
+  layout?: "row" | "card";
 }) {
   const canAttend = status !== "cancelled";
   const canCancel = status === "booked" && startAt > now;
   if (!canAttend && !canCancel) return null;
+
+  if (layout === "card") {
+    return (
+      <div className={cn("flex flex-col gap-2", className)}>
+        {canAttend ? (
+          <div className="grid grid-cols-2 gap-2 **:[button]:w-full">
+            <AttendanceButton id={id} status="showed" label="Showed" />
+            <AttendanceButton id={id} status="no_show" label="No-show" />
+          </div>
+        ) : null}
+        {canCancel ? (
+          <div className="flex justify-end [&>form:not(:has(button))]:hidden">
+            <CancelBookingButton bookingId={id} />
+          </div>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className={cn("flex flex-wrap items-center gap-1", className)}>
@@ -300,5 +332,25 @@ function BookingActions({
       ) : null}
       {canCancel ? <CancelBookingButton bookingId={id} /> : null}
     </div>
+  );
+}
+
+function AttendanceButton({
+  id,
+  status,
+  label,
+}: {
+  id: string;
+  status: "showed" | "no_show";
+  label: string;
+}) {
+  return (
+    <form action={updateAttendanceAction}>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="status" value={status} />
+      <Button type="submit" variant="outline" size="sm">
+        {label}
+      </Button>
+    </form>
   );
 }

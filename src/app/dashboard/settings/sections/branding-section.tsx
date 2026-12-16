@@ -28,7 +28,7 @@ export function BrandingSection({
 
   const pickerValue = /^#[0-9A-Fa-f]{6}$/.test(values.primaryColor ?? "")
     ? values.primaryColor
-    : "#111111";
+    : "#FF511C";
 
   return (
     <div className="grid gap-6 xl:grid-cols-(--settings-page-columns)">
@@ -57,7 +57,7 @@ export function BrandingSection({
             autoComplete="off"
             maxLength={7}
             placeholder="#1E3A8A…"
-            helper="6-digit hex, such as #1E3A8A. Blank uses the default dark accent."
+            helper="6-digit hex, such as #1E3A8A. Leave blank for Fill the Mat orange."
             variant="code"
             adornment={
               <input

@@ -1,10 +1,12 @@
 import { MapPin } from "lucide-react";
 import { notFound } from "next/navigation";
+import { DAY_NAMES, formatMinutes, WEEK_ORDER } from "@/app/dashboard/settings/format";
 import { BookingChat } from "@/components/booking-chat";
 import { LogoMark } from "@/components/brand/logo";
 import { LandingSession } from "@/components/landing-session";
 import { brandStyle } from "@/lib/brand-color";
 import { getSchoolForLandingAccess, loadSchoolCatalog } from "@/lib/schools/public";
+import { plainBlocks } from "@/lib/text/plain-blocks";
 
 function ageLabel(min: number | null, max: number | null): string | null {
   if (min != null && max != null) return `Ages ${min}–${max}`;
@@ -36,6 +38,31 @@ export default async function PublicSchoolPage({
   const catalog = await loadSchoolCatalog(school.id);
   const location = [school.address, school.city].filter(Boolean).join(", ") || null;
   const offerings = catalog.offerings.filter((offering) => offering.active);
+  const weekTimes = (offeringId: string) =>
+    catalog.windows
+      .filter((window) => window.active && window.trialOfferingId === offeringId)
+      .sort(
+        (a, b) =>
+          WEEK_ORDER.indexOf(a.dayOfWeek as (typeof WEEK_ORDER)[number]) -
+            WEEK_ORDER.indexOf(b.dayOfWeek as (typeof WEEK_ORDER)[number]) ||
+          a.startMinute - b.startMinute,
+      )
+      .map((window) => ({
+        id: window.id,
+        day: DAY_NAMES[window.dayOfWeek]?.slice(0, 3) ?? "",
+        time: formatMinutes(window.startMinute),
+      }));
+  // Parents arrive from ads looking for their child's class; split by
+  // audience when a school teaches both, so neither group has to hunt.
+  const youth = offerings.filter((o) => o.maximumAge != null && o.maximumAge < 18);
+  const adults = offerings.filter((o) => !youth.includes(o));
+  const classGroups =
+    youth.length > 0 && adults.length > 0
+      ? [
+          { title: "Kids and teens", offerings: youth },
+          { title: "Adults and all ages", offerings: adults },
+        ]
+      : [{ title: null, offerings }];
   const arrival = [
     { title: "Your first class", body: school.trialGuidance },
     { title: "Finding us", body: school.accessNotes },
@@ -78,34 +105,24 @@ export default async function PublicSchoolPage({
               <h2 id="classes-heading" className="text-2xl font-extrabold tracking-tight">
                 Trial classes
               </h2>
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {offerings.map((offering) => (
-                  <li
-                    key={offering.id}
-                    className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <h3 className="text-lg font-bold tracking-tight">{offering.name}</h3>
-                      {ageLabel(offering.minimumAge, offering.maximumAge) ? (
-                        <span className="shrink-0 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-bold text-foreground">
-                          {ageLabel(offering.minimumAge, offering.maximumAge)}
-                        </span>
-                      ) : null}
-                    </div>
-                    {offering.description ? (
-                      <p className="line-clamp-4 text-sm leading-relaxed text-muted-foreground">
-                        {offering.description}
-                      </p>
-                    ) : null}
-                    {offering.attire ? (
-                      <p className="mt-auto text-sm">
-                        <span className="font-semibold">Wear: </span>
-                        <span className="text-muted-foreground">{offering.attire}</span>
-                      </p>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
+              {classGroups.map((group) => (
+                <div key={group.title ?? "all"} className="flex flex-col gap-3">
+                  {group.title ? (
+                    <h3 className="text-sm font-bold tracking-[0.12em] text-muted-foreground uppercase">
+                      {group.title}
+                    </h3>
+                  ) : null}
+                  <ul className="grid gap-3 sm:grid-cols-2">
+                    {group.offerings.map((offering) => (
+                      <ClassCard
+                        key={offering.id}
+                        offering={offering}
+                        times={weekTimes(offering.id)}
+                      />
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </section>
           ) : null}
 
@@ -132,9 +149,34 @@ export default async function PublicSchoolPage({
               <h2 id="pricing-heading" className="text-2xl font-extrabold tracking-tight">
                 Membership and pricing
               </h2>
-              <p className="rounded-2xl border border-border bg-card p-5 text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
-                {school.pricing}
-              </p>
+              <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 text-sm leading-relaxed text-muted-foreground">
+                {plainBlocks(school.pricing).map((block, index, blocks) =>
+                  block.kind === "list" ? (
+                    <ul key={index} className="flex flex-col gap-1.5">
+                      {block.items.map((item) => (
+                        <li key={item} className="flex gap-2.5">
+                          <span
+                            aria-hidden="true"
+                            className="mt-2 size-1.5 shrink-0 rounded-full bg-brand"
+                          />
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p
+                      key={index}
+                      className={
+                        index === 0 || blocks[index + 1]?.kind === "list"
+                          ? "font-semibold whitespace-pre-line text-foreground"
+                          : "whitespace-pre-line"
+                      }
+                    >
+                      {block.text}
+                    </p>
+                  ),
+                )}
+              </div>
             </section>
           ) : null}
 
@@ -217,5 +259,51 @@ function SchoolIdentity({
         ) : null}
       </div>
     </div>
+  );
+}
+
+type PublicOffering = Awaited<ReturnType<typeof loadSchoolCatalog>>["offerings"][number];
+
+function ClassCard({
+  offering,
+  times,
+}: {
+  offering: PublicOffering;
+  times: { id: string; day: string; time: string }[];
+}) {
+  return (
+    <li className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="text-lg font-bold tracking-tight">{offering.name}</h3>
+        {ageLabel(offering.minimumAge, offering.maximumAge) ? (
+          <span className="shrink-0 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-bold text-foreground">
+            {ageLabel(offering.minimumAge, offering.maximumAge)}
+          </span>
+        ) : null}
+      </div>
+      {offering.description ? (
+        <p className="line-clamp-4 text-sm leading-relaxed text-muted-foreground">
+          {offering.description}
+        </p>
+      ) : null}
+      {times.length > 0 ? (
+        <ul aria-label="Weekly class times" className="flex flex-wrap gap-1.5">
+          {times.map((time) => (
+            <li
+              key={time.id}
+              className="rounded-lg bg-secondary px-2 py-1 text-xs font-semibold tabular-nums"
+            >
+              {time.day} {time.time}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {offering.attire ? (
+        <p className="mt-auto text-sm">
+          <span className="font-semibold">Wear: </span>
+          <span className="text-muted-foreground">{offering.attire}</span>
+        </p>
+      ) : null}
+    </li>
   );
 }

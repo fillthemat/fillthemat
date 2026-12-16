@@ -1,6 +1,7 @@
 import { ArrowRight, ChevronDown, Circle, CircleCheck } from "lucide-react";
 import Link from "next/link";
 import type { CurrentSchool } from "@/lib/auth/current-school";
+import { CopyLinkButton } from "@/components/dashboard/copy-link-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { publicSchoolUrl } from "@/lib/site-url";
@@ -32,6 +33,8 @@ export async function OverviewBody({
   });
   // The first open step is where the owner should go next.
   const nextStepId = steps.find((step) => !step.done)?.id;
+  // Until every step is done, Preview is the next useful click, not Publish.
+  const ready = steps.every((step) => step.done);
   const emptyPublished =
     published &&
     metrics.upcoming_bookings === 0 &&
@@ -78,18 +81,24 @@ export async function OverviewBody({
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
             {publicUrl ? (
-              <Button asChild variant="outline">
-                <a href={publicUrl}>View Page</a>
-              </Button>
+              <>
+                <CopyLinkButton url={publicUrl} />
+                <Button asChild variant="outline">
+                  <a href={publicUrl}>View Page</a>
+                </Button>
+              </>
             ) : null}
             <form action={markPreviewedAction}>
-              <Button type="submit" variant={published ? "outline" : "secondary"}>
+              <Button
+                type="submit"
+                variant={published ? "outline" : ready ? "secondary" : "default"}
+              >
                 Preview
               </Button>
             </form>
             {published ? null : (
               <form action={publishSchoolAction}>
-                <Button type="submit">
+                <Button type="submit" variant={ready ? "default" : "outline"}>
                   Publish
                   <ArrowRight aria-hidden="true" />
                 </Button>

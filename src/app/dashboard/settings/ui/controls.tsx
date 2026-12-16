@@ -1,5 +1,6 @@
 "use client";
 
+import { Info, Lock, TriangleAlert } from "lucide-react";
 import { useId } from "react";
 import { type Control, Controller, type ControllerRenderProps } from "react-hook-form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -246,6 +247,13 @@ export function Callout({
 }) {
   return (
     <Alert variant={tone === "warning" ? "destructive" : "default"}>
+      {tone === "warning" ? (
+        <TriangleAlert aria-hidden="true" />
+      ) : tone === "locked" ? (
+        <Lock aria-hidden="true" />
+      ) : (
+        <Info aria-hidden="true" />
+      )}
       {title ? <AlertTitle>{title}</AlertTitle> : null}
       <AlertDescription>{children}</AlertDescription>
     </Alert>
