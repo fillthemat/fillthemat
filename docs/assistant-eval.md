@@ -128,6 +128,11 @@ or dataset hashes. Missing cases/metrics cannot be averaged away. Renames
 `list_trial_slots` → `list_trial_occurrences` and `capture_lead` → `request_contact`
 are treated as equivalent only for the call score; raw calls remain visible.
 
+Since trial offerings and open trial occurrences moved into the instructions,
+the assistant has no listing tools: `eligible-age`, `ineligible-age` and
+`no-open-occurrences` no longer require listing calls. That changes the dataset
+hash, so seed the dataset again and record a new baseline before comparing runs.
+
 Booking fields are compared exactly, including participant and occurrence.
 Lead fields are exact except `statedNeed: "non-empty"`, which requires a nonblank
 need but permits paraphrasing. Review the actual need in the masked output;

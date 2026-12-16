@@ -16,19 +16,6 @@ it("scores tool calls and public reply intents through the real assistant withou
   const model = new MockLanguageModelV4({
     doGenerate: [
       {
-        content: [
-          {
-            type: "tool-call",
-            toolCallId: "call",
-            toolName: "list_trial_offerings",
-            input: '{"participantAge":5}',
-          },
-        ],
-        finishReason: { unified: "tool-calls", raw: undefined },
-        usage,
-        warnings: [],
-      },
-      {
         content: [{ type: "text", text: "Kids Beginner Trial is suitable." }],
         finishReason: { unified: "stop", raw: undefined },
         usage,
@@ -37,10 +24,10 @@ it("scores tool calls and public reply intents through the real assistant withou
     ],
   });
   const result = await runCase(cases[2]!, model);
-  expect(result.toolCalls).toEqual(["list_trial_offerings"]);
+  expect(result.toolCalls).toEqual([]);
   expect(result.reply.bookingIntent).toBeNull();
   expect(result.reply.leadRequest).toBeNull();
-  expect(result.scores.map((s) => s.value)).toEqual([1, 1, 1, 1, 1]);
+  expect(result.scores.map((s) => s.value)).toEqual([1, 1, 1, 1]);
 
   const contactModel = new MockLanguageModelV4({
     doGenerate: async (params) => {

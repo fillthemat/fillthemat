@@ -33,7 +33,6 @@ const otherSlug = `other-chat-${suffix}`;
 const schoolPhone = "+1 512 555 0142";
 const coachEmail = "coach@webchat.example";
 let schoolId = "";
-let kidsBjjId = "";
 
 function startMessage(resumeToken: string, id: string, text: string) {
   return startWebTurn({
@@ -120,7 +119,6 @@ beforeAll(async () => {
     ],
   });
   schoolId = seeded.schoolId;
-  kidsBjjId = requireRow(seeded.offeringIds[0], "Kids BJJ offering");
   await seedSchool(sql, {
     ownerId: otherOwnerId,
     name: "Another Web Chat School",
@@ -242,15 +240,6 @@ describe("a web chat turn with no AI Gateway token", () => {
         parts: [
           { type: "step-start" },
           expect.objectContaining({
-            type: "tool-list_trial_offerings",
-            state: "output-available",
-            output: {
-              offerings: [expect.objectContaining({ id: kidsBjjId, name: "Kids BJJ" })],
-              noMatch: false,
-            },
-          }),
-          { type: "step-start" },
-          expect.objectContaining({
             type: "text",
             text: "Local scripted reply (no AI Gateway token). Trial offerings: Kids BJJ.",
           }),
@@ -305,7 +294,7 @@ describe("a web chat turn's trace", () => {
     ]);
   });
 
-  it("nests the assistant's model calls and tool calls under the turn", async () => {
+  it("nests the assistant's model calls under the turn", async () => {
     const resumeToken = randomUUID();
 
     await (await sendMessage(resumeToken, "question-1", "What can my son try?")).text();
@@ -316,9 +305,7 @@ describe("a web chat turn's trace", () => {
     const root = spans.find(isRoot);
     const assistantRun = spans.find(isAssistantRun);
     expect(assistantRun?.parentSpanContext?.spanId).toBe(root?.spanContext().spanId);
-    expect(spans.map(({ name }) => name)).toEqual(
-      expect.arrayContaining(["chat scripted-local", "execute_tool list_trial_offerings"]),
-    );
+    expect(spans.map(({ name }) => name)).toEqual(expect.arrayContaining(["chat scripted-local"]));
   });
 
   it("keeps the turns of two conversations replying at once in their own traces", async () => {
@@ -450,10 +437,11 @@ describe("a web chat turn's trace", () => {
         coachEmail,
       ]),
     ).toEqual([]);
-    const listing = spans.find(({ name }) => name === "execute_tool list_trial_offerings");
-    expect(listing?.attributes["gen_ai.tool.call.result"]).toContain("Questions? Email [email]");
     const assistantRun = spans.find(isAssistantRun);
     expect(assistantRun?.attributes["gen_ai.system_instructions"]).toContain("[phone]");
+    expect(assistantRun?.attributes["gen_ai.system_instructions"]).toContain(
+      "Questions? Email [email]",
+    );
   });
 });
 

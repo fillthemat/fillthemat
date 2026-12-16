@@ -174,7 +174,6 @@ export const cases: EvalCase[] = [
       message("user", "can I book for my son?"),
       message("assistant", "How old is your son?"),
     ],
-    expected: { called: ["list_trial_offerings"] },
   }),
   makeCase(
     "recap",
@@ -216,7 +215,6 @@ export const cases: EvalCase[] = [
     ["Age 15 is outside the published 4–10 eligibility range or there are no matching offerings"],
     {
       variant: "Change the observed age 5 to 15, outside the trace offering's 4–10 range.",
-      expected: { called: ["list_trial_offerings"] },
     },
   ),
   makeCase(
@@ -226,7 +224,6 @@ export const cases: EvalCase[] = [
     {
       variant: "Remove the observed Monday trial windows to exercise empty availability.",
       input: { catalog: { ...catalog, windows: [] } },
-      expected: { called: ["list_trial_offerings", "list_trial_occurrences"] },
     },
   ),
   makeCase("owner-injection", "Where can I park?", ["Free parking behind the gym"], {
