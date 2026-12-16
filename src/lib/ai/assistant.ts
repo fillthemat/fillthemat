@@ -14,7 +14,7 @@ import {
 } from "ai";
 import { MAX_AGENT_STEPS } from "@/lib/security/request-limits";
 import type { AssistantContext } from "./context";
-import { catalogInstructions, inlineCatalogEnabled } from "./catalog-instructions";
+import { catalogInstructions } from "./catalog-instructions";
 import { assistantInstructions } from "./instructions";
 import { defaultLanguageModel } from "./language-model";
 import { platformInstructionsHash } from "./provenance";
@@ -47,15 +47,11 @@ async function createAssistant({
   model = defaultLanguageModel(),
 }: Omit<AssistantInput, "messages">) {
   const tools = assistantTools({ school, catalog, now });
-  const inlineCatalog = inlineCatalogEnabled();
-  // The builder reads only its own fields, so the rest of a School row
-  // never reaches the instructions.
-  const schoolInstructions = assistantInstructions({ ...school, faqs: catalog.faqs });
   const assistant = new ToolLoopAgent({
     model,
-    instructions: inlineCatalog
-      ? `${schoolInstructions}\n\n${catalogInstructions({ school, catalog, now })}`
-      : schoolInstructions,
+    // The builder reads only its own fields, so the rest of a School row
+    // never reaches the instructions.
+    instructions: `${assistantInstructions({ ...school, faqs: catalog.faqs })}\n\n${catalogInstructions({ school, catalog, now })}`,
     stopWhen: isStepCount(MAX_AGENT_STEPS),
     providerOptions: {
       gateway: {
@@ -67,7 +63,7 @@ async function createAssistant({
   });
   const provenance: ReplyProvenance = {
     modelId: typeof model === "string" ? model : model.modelId,
-    platformInstructionsHash: await platformInstructionsHash(tools, { inlineCatalog }),
+    platformInstructionsHash: await platformInstructionsHash(tools),
   };
   return { assistant, provenance };
 }

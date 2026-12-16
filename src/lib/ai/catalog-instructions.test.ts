@@ -1,6 +1,6 @@
 import { MockLanguageModelV4 } from "ai/test";
 import { randomUUID } from "node:crypto";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   adultOffering,
   assistantContext,
@@ -39,10 +39,6 @@ const messages = [
   { id: "m1", role: "user" as const, parts: [{ type: "text" as const, text: "Kids classes?" }] },
 ];
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
-
 describe("the inline trial catalog", () => {
   it("lists active offerings with only the occurrences prepare_booking accepts, as delimited data", () => {
     const text = catalogInstructions(assistantContext());
@@ -73,14 +69,7 @@ describe("the inline trial catalog", () => {
     );
   });
 
-  it("is left out of the prompt unless ASSISTANT_INLINE_CATALOG is true", async () => {
-    const model = textModel("Hi!");
-    await completedReply({ ...assistantContext(), messages, model });
-    expect(systemPrompt(model)).not.toContain("<trial_catalog>");
-  });
-
-  it("comes after the school's details when ASSISTANT_INLINE_CATALOG is true", async () => {
-    vi.stubEnv("ASSISTANT_INLINE_CATALOG", "true");
+  it("comes after the school's details in the assistant's instructions", async () => {
     const model = textModel("Hi!");
     const ctx = assistantContext();
     await completedReply({ ...ctx, school: { ...ctx.school, id: randomUUID() }, messages, model });
@@ -88,13 +77,7 @@ describe("the inline trial catalog", () => {
     expect(prompt.indexOf("</owner_instructions>")).toBeLessThan(
       prompt.indexOf(CATALOG_INSTRUCTIONS),
     );
+    expect(prompt.trimEnd().endsWith("</trial_catalog>")).toBe(true);
     expect(prompt).toContain(openSlotId);
-  });
-
-  it("changes the platform instructions hash only when on", async () => {
-    const tools = assistantTools(assistantContext());
-    const off = await platformInstructionsHash(tools);
-    expect(await platformInstructionsHash(tools, { inlineCatalog: false })).toBe(off);
-    expect(await platformInstructionsHash(tools, { inlineCatalog: true })).not.toBe(off);
   });
 });

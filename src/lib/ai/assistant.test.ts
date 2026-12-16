@@ -11,6 +11,7 @@ import {
   type ReplyFinish,
   streamedReply,
 } from "./assistant";
+import { catalogInstructions } from "./catalog-instructions";
 import { GATEWAY_TOKEN_ENV_VARS } from "./gateway-token";
 import { PLATFORM_INSTRUCTIONS } from "./instructions";
 
@@ -205,7 +206,7 @@ const input: AssistantInput = {
 };
 
 describe("the assistant's instructions", () => {
-  it("are the platform instructions, then the school's details and FAQs as delimited tenant data", async () => {
+  it("are the platform instructions, then the school's details, FAQs and trial catalog as delimited tenant data", async () => {
     // A whole School row: the columns the instructions don't use stay out.
     const schoolRow = {
       ...school,
@@ -264,7 +265,9 @@ A2: Yes.
 
 <owner_instructions>
 Keep answers short.
-</owner_instructions>`,
+</owner_instructions>
+
+${catalogInstructions({ ...input, school: schoolRow })}`,
     });
   });
 });
