@@ -38,6 +38,7 @@ export function BookingFlow({
   location,
   offerings,
   proposedTrial,
+  initialOfferingId,
   preview = false,
 }: {
   slug: string;
@@ -45,9 +46,13 @@ export function BookingFlow({
   location: string | null;
   offerings: Offering[];
   proposedTrial?: ProposedTrial | null;
+  /** A class the family picked on the page, preselected when nothing was proposed. */
+  initialOfferingId?: string;
   preview?: boolean;
 }) {
-  const [offeringId, setOfferingId] = useState(proposedTrial?.offeringId ?? "");
+  const [offeringId, setOfferingId] = useState(
+    proposedTrial?.offeringId ?? initialOfferingId ?? "",
+  );
   const [age, setAge] = useState("");
   const [participantName, setParticipantName] = useState("");
   const [slots, setSlots] = useState<Slot[]>([]);

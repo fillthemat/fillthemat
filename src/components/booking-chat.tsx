@@ -65,6 +65,7 @@ export function BookingChat({
   offerings,
   welcomeMessage,
   preview = false,
+  initialOfferingId,
 }: {
   slug: string;
   schoolName: string;
@@ -72,9 +73,11 @@ export function BookingChat({
   offerings: Offering[];
   welcomeMessage: string | null;
   preview?: boolean;
+  /** Set when a family tapped Book on a class card: open booking with it chosen. */
+  initialOfferingId?: string;
 }) {
   const [resumeToken, setResumeToken] = useState<string | null>(null);
-  const [bookRequested, setBookRequested] = useState(false);
+  const [bookRequested, setBookRequested] = useState(Boolean(initialOfferingId));
 
   useEffect(() => {
     setResumeToken(readConversationToken(slug));
@@ -229,14 +232,17 @@ export function BookingChat({
         Book a trial class
       </button>
       {showBook ? (
-        <BookingFlow
-          slug={slug}
-          schoolName={schoolName}
-          location={location}
-          offerings={offerings}
-          proposedTrial={proposedTrial}
-          preview={preview}
-        />
+        <div id="book" className="scroll-mt-6">
+          <BookingFlow
+            slug={slug}
+            schoolName={schoolName}
+            location={location}
+            offerings={offerings}
+            proposedTrial={proposedTrial}
+            initialOfferingId={initialOfferingId}
+            preview={preview}
+          />
+        </div>
       ) : null}
     </div>
   );

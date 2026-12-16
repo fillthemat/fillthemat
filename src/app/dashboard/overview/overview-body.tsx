@@ -174,7 +174,7 @@ export async function OverviewBody({
             }
           />
           <MetricCell
-            label="Booking conversion"
+            label="Visit to booking"
             value={conversion.value}
             evidence={conversion.evidence}
           />
@@ -215,14 +215,14 @@ export async function OverviewBody({
           </summary>
           <dl className="grid gap-x-6 gap-y-4 px-4 pt-1 pb-5 sm:grid-cols-2 md:px-5">
             <Detail
-              label="Eligible sessions"
+              label="Page visits"
               value={metrics.eligible_bookings}
-              hint="Public-page sessions with tracking that started on an approved, published page. Preview and known-bot sessions are excluded when the session is created. This does not mean every bot is eliminated, and these are not booking-ready prospects."
+              hint="Visits to your live public page. Preview and known-bot sessions are excluded when the session is created. This does not mean every bot is eliminated, and these are not booking-ready prospects."
             />
             <Detail
-              label="Converted sessions"
+              label="Visits that booked"
               value={metrics.converted_sessions}
-              hint="Eligible sessions that made at least one booking. A later cancellation does not undo that a booking was made. Each session counts once."
+              hint="Page visits that made at least one booking. A later cancellation does not undo that a booking was made. Each session counts once."
             />
             <Detail
               label="Chat-assisted bookings"

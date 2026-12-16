@@ -8,6 +8,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { getCurrentSchool } from "@/lib/auth/current-school";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { COMPANY } from "@/lib/company";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,9 @@ const COMPARISON = [
   { before: "You chase people by hand", after: "Confirmations and reminders go out for you" },
   { before: "You find out at the door", after: "You see who's coming before class" },
 ];
+
+// No pricing or self-serve plan yet: interested schools book a demo by email.
+const DEMO_HREF = `mailto:${COMPANY.email}?subject=${encodeURIComponent("Fill the Mat demo")}`;
 
 export default async function HomePage({
   searchParams,
@@ -118,7 +122,7 @@ export default async function HomePage({
                     </Link>
                   </Button>
                   <Button asChild size="lg" variant="outline">
-                    <a href="#how-it-works">See how it works</a>
+                    <a href={DEMO_HREF}>Book a demo</a>
                   </Button>
                 </div>
                 <p className="text-sm text-muted-foreground">
@@ -233,17 +237,24 @@ export default async function HomePage({
                 Fill the mat.
               </h2>
               <p className="mt-3 max-w-md text-lg font-medium text-primary-foreground/80">
-                Set up your booking page and assistant, and start turning interest into trial
-                classes.
+                We&apos;ll walk you through it and set up your booking page and assistant with you.
               </p>
             </div>
-            <Link
-              href="/sign-in"
-              className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-background px-6 text-sm font-bold text-foreground hover:bg-background/90"
-            >
-              Get started
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
+            <div className="flex shrink-0 flex-col items-start gap-3 md:items-end">
+              <a
+                href={DEMO_HREF}
+                className="inline-flex h-12 items-center gap-2 rounded-full bg-background px-6 text-sm font-bold text-foreground hover:bg-background/90"
+              >
+                Book a demo
+                <ArrowRight aria-hidden="true" className="size-4" />
+              </a>
+              <p className="text-sm font-medium text-primary-foreground/80">
+                Or email{" "}
+                <a href={DEMO_HREF} className="font-bold underline underline-offset-4">
+                  {COMPANY.email}
+                </a>
+              </p>
+            </div>
           </div>
         </section>
       </main>

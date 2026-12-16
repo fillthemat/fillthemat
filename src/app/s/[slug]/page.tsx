@@ -1,4 +1,4 @@
-import { MapPin } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import { notFound } from "next/navigation";
 import { DAY_NAMES, formatMinutes, WEEK_ORDER } from "@/app/dashboard/settings/format";
 import { BookingChat } from "@/components/booking-chat";
@@ -25,10 +25,10 @@ export default async function PublicSchoolPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ preview?: string }>;
+  searchParams: Promise<{ preview?: string; class?: string }>;
 }) {
   const { slug } = await params;
-  const { preview } = await searchParams;
+  const { preview, class: chosenClass } = await searchParams;
   const isPreview = preview === "1";
   const school = await getSchoolForLandingAccess(slug, { preview: isPreview });
   if (!school) notFound();
@@ -38,6 +38,12 @@ export default async function PublicSchoolPage({
   const catalog = await loadSchoolCatalog(school.id);
   const location = [school.address, school.city].filter(Boolean).join(", ") || null;
   const offerings = catalog.offerings.filter((offering) => offering.active);
+  const initialOfferingId = offerings.some((offering) => offering.id === chosenClass)
+    ? chosenClass
+    : undefined;
+  // Class cards link back here with ?class=; keep preview mode on those links.
+  const bookHref = (offeringId: string) =>
+    `?${new URLSearchParams({ ...(isPreview ? { preview: "1" } : {}), class: offeringId })}#book`;
   const weekTimes = (offeringId: string) =>
     catalog.windows
       .filter((window) => window.active && window.trialOfferingId === offeringId)
@@ -88,6 +94,7 @@ export default async function PublicSchoolPage({
             offerings={catalog.offerings}
             welcomeMessage={school.welcomeMessage}
             preview={isPreview || !published}
+            initialOfferingId={initialOfferingId}
           />
         </div>
 
@@ -118,6 +125,7 @@ export default async function PublicSchoolPage({
                         key={offering.id}
                         offering={offering}
                         times={weekTimes(offering.id)}
+                        bookHref={bookHref(offering.id)}
                       />
                     ))}
                   </ul>
@@ -267,9 +275,11 @@ type PublicOffering = Awaited<ReturnType<typeof loadSchoolCatalog>>["offerings"]
 function ClassCard({
   offering,
   times,
+  bookHref,
 }: {
   offering: PublicOffering;
   times: { id: string; day: string; time: string }[];
+  bookHref: string;
 }) {
   return (
     <li className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
@@ -299,11 +309,19 @@ function ClassCard({
         </ul>
       ) : null}
       {offering.attire ? (
-        <p className="mt-auto text-sm">
+        <p className="text-sm">
           <span className="font-semibold">Wear: </span>
           <span className="text-muted-foreground">{offering.attire}</span>
         </p>
       ) : null}
+      <a
+        href={bookHref}
+        className="mt-auto inline-flex min-h-11 items-center gap-1.5 self-start rounded-full text-sm font-bold text-brand underline-offset-4 hover:underline"
+      >
+        Book this class
+        <ArrowRight aria-hidden="true" className="size-4" />
+        <span className="sr-only">: {offering.name}</span>
+      </a>
     </li>
   );
 }

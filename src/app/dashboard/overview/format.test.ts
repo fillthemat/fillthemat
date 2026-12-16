@@ -5,7 +5,7 @@ describe("formatBookingConversion", () => {
   it("is undefined when there are no eligible sessions", () => {
     expect(formatBookingConversion(0, 0)).toEqual({
       value: "—",
-      evidence: "No eligible sessions yet",
+      evidence: "No visits to your live page yet",
       defined: false,
     });
     expect(formatBookingConversion(4, 0).value).toBe("—");
@@ -14,7 +14,7 @@ describe("formatBookingConversion", () => {
   it("shows 0% only when eligible sessions exist and none converted", () => {
     expect(formatBookingConversion(0, 8)).toEqual({
       value: "0%",
-      evidence: "0 of 8 eligible sessions · All time",
+      evidence: "0 of 8 visits booked a trial · All time",
       defined: true,
     });
   });
