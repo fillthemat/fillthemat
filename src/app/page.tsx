@@ -111,13 +111,13 @@ export default async function HomePage({
               </p>
               <div className="flex flex-col gap-3">
                 <div className="flex flex-col gap-3 sm:flex-row">
-                  <Button asChild size="lg" className="px-7 text-base">
+                  <Button asChild size="lg">
                     <Link href="/sign-in">
                       Set up your school
                       <ArrowRight aria-hidden="true" />
                     </Link>
                   </Button>
-                  <Button asChild size="lg" variant="outline" className="px-7 text-base">
+                  <Button asChild size="lg" variant="outline">
                     <a href="#how-it-works">See how it works</a>
                   </Button>
                 </div>
