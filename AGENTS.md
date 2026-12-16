@@ -16,6 +16,16 @@ Code review MUST read and apply [CODING_STANDARDS.md](CODING_STANDARDS.md).
 
 Before opening a PR, run `bun run verify`.
 
+## UI changes
+
+Judge a UI change by the rendered page, not the code. Run `bun run ui:review`
+and open the screenshots it writes to `test-results/ui-review/` for every page
+you touched, at both widths. Fix what looks off before opening a PR. For a
+page that needs more than a fix, run `bun run ui:redesign <page>` to get a
+redesign from Juice 1, a design model, and rebuild what's worth keeping with
+our components. See
+"Review the rendered page" in [docs/dashboard-design-system.md](docs/dashboard-design-system.md).
+
 ## Local development
 
 See [docs/local-development.md](docs/local-development.md).

@@ -1,9 +1,11 @@
 "use client";
 
+import { MessageCircle } from "lucide-react";
 import Script from "next/script";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Callout } from "../ui/controls";
 import { completeWhatsAppSignup, updateWhatsAppPopup } from "../whatsapp-actions";
 
@@ -192,7 +194,7 @@ export function WhatsAppSection({
   }
 
   return (
-    <div className="flex flex-col items-start gap-5">
+    <div className="flex max-w-2xl flex-col items-start gap-5">
       {configured && eligible ? (
         <Script
           src="https://connect.facebook.net/en_US/sdk.js"
@@ -205,8 +207,11 @@ export function WhatsAppSection({
           onError={() => setMessage("Meta's SDK could not load. Refresh to retry.")}
         />
       ) : null}
-      <p>State: {connection?.state ?? "off"}</p>
-      <p>{connection?.display_phone_number ?? "No display number connected yet."}</p>
+      <ConnectionStatus
+        state={connection?.state ?? "off"}
+        phone={connection?.display_phone_number ?? null}
+        stale={connection?.registeringStale ?? false}
+      />
       {connection?.failure_code ? (
         <Callout>Connection needs attention: {connection.failure_code}. You can retry.</Callout>
       ) : null}
@@ -238,7 +243,96 @@ export function WhatsAppSection({
           Cancel Signup
         </Button>
       ) : null}
-      <p role="status">{message}</p>
+      <p role="status" className="text-sm text-muted-foreground empty:hidden">
+        {message}
+      </p>
+    </div>
+  );
+}
+
+const STATUS: Record<string, { label: string; detail: string; tone: "live" | "busy" | "off" }> = {
+  live: {
+    label: "Live",
+    detail: "Families can message this number and book a trial class.",
+    tone: "live",
+  },
+  registering: {
+    label: "Connecting",
+    detail: "Meta is registering your number. This usually takes a minute.",
+    tone: "busy",
+  },
+  popup: { label: "Waiting for Meta", detail: "Finish signup in the Meta window.", tone: "busy" },
+  failed: {
+    label: "Not connected",
+    detail: "The last attempt failed. You can retry.",
+    tone: "off",
+  },
+  "popup-failed": {
+    label: "Not connected",
+    detail: "The Meta window closed early. You can retry.",
+    tone: "off",
+  },
+  cancelled: {
+    label: "Not connected",
+    detail: "Signup was cancelled. You can retry.",
+    tone: "off",
+  },
+};
+const OFF = {
+  label: "Not connected",
+  detail: "Connect a WhatsApp Business number and your agent answers families there too.",
+  tone: "off" as const,
+};
+
+function ConnectionStatus({
+  state,
+  phone,
+  stale,
+}: {
+  state: string;
+  phone: string | null;
+  stale: boolean;
+}) {
+  const status =
+    state === "registering" && stale
+      ? {
+          label: "Not connected",
+          detail: "Connecting took too long. You can retry.",
+          tone: "off" as const,
+        }
+      : (STATUS[state] ?? OFF);
+  return (
+    <div className="flex w-full items-center gap-4 rounded-2xl border border-border bg-card p-5">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "flex size-12 shrink-0 items-center justify-center rounded-full",
+          status.tone === "live"
+            ? "bg-success/15 text-success"
+            : "bg-secondary text-muted-foreground",
+        )}
+      >
+        <MessageCircle className="size-6" />
+      </span>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <p className="flex flex-wrap items-center gap-2 font-semibold">
+          {phone ?? "WhatsApp"}
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold",
+              status.tone === "live"
+                ? "bg-success/15 text-success"
+                : status.tone === "busy"
+                  ? "bg-warning/15 text-warning"
+                  : "bg-secondary text-muted-foreground",
+            )}
+          >
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+            {status.label}
+          </span>
+        </p>
+        <p className="text-sm text-muted-foreground">{status.detail}</p>
+      </div>
     </div>
   );
 }

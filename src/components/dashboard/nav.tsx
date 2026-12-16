@@ -47,7 +47,7 @@ function SchoolMark({ schoolName }: { schoolName: string }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground"
+      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground"
     >
       {initial}
     </span>
@@ -64,7 +64,10 @@ export function DashboardNav({ schoolName, email }: { schoolName: string; email:
         <SchoolMark schoolName={schoolName} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{schoolName}</p>
-          <p className="truncate text-xs text-muted-foreground">Fill the Mat</p>
+          <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />
+            Fill the Mat
+          </p>
         </div>
         <div className="md:hidden">
           <SignOutButton />
@@ -87,8 +90,10 @@ export function DashboardNav({ schoolName, email }: { schoolName: string; email:
                   href={link.href}
                   aria-current={current ? "page" : undefined}
                   className={cn(
-                    "flex min-h-11 flex-col items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/70 md:min-h-9 md:flex-row md:justify-start md:gap-3 md:px-3 md:py-2 md:text-sm",
-                    current ? "bg-muted font-medium text-foreground" : "text-muted-foreground",
+                    "relative flex min-h-11 flex-col items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/70 md:min-h-10 md:flex-row md:justify-start md:gap-3 md:px-3 md:py-2 md:text-sm",
+                    current
+                      ? "bg-muted font-semibold text-foreground [&_svg]:text-brand"
+                      : "text-muted-foreground",
                   )}
                 >
                   <Icon aria-hidden="true" className="size-4 shrink-0" />
@@ -169,7 +174,9 @@ function SettingsNav({ active }: { active: SectionId | null }) {
                     aria-current={current ? "page" : undefined}
                     className={cn(
                       "flex min-h-9 items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/70",
-                      current ? "bg-muted font-medium text-foreground" : "text-foreground/85",
+                      current
+                        ? "bg-muted font-semibold text-foreground [&_svg]:text-brand"
+                        : "text-foreground/85",
                     )}
                   >
                     <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />

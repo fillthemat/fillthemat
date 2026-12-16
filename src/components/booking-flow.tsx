@@ -38,6 +38,7 @@ export function BookingFlow({
   location,
   offerings,
   proposedTrial,
+  initialOfferingId,
   preview = false,
 }: {
   slug: string;
@@ -45,9 +46,13 @@ export function BookingFlow({
   location: string | null;
   offerings: Offering[];
   proposedTrial?: ProposedTrial | null;
+  /** A class the family picked on the page, preselected when nothing was proposed. */
+  initialOfferingId?: string;
   preview?: boolean;
 }) {
-  const [offeringId, setOfferingId] = useState(proposedTrial?.offeringId ?? "");
+  const [offeringId, setOfferingId] = useState(
+    proposedTrial?.offeringId ?? initialOfferingId ?? "",
+  );
   const [age, setAge] = useState("");
   const [participantName, setParticipantName] = useState("");
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -79,7 +84,9 @@ export function BookingFlow({
   }, [offeringId, age, slug, preview]);
 
   if (done) {
-    return <p className="rounded-2xl border border-page-200 p-4">{done}</p>;
+    return (
+      <p className="rounded-2xl border border-brand/40 bg-brand-soft p-5 font-semibold">{done}</p>
+    );
   }
 
   if (confirmation) {
@@ -120,12 +127,13 @@ export function BookingFlow({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-page-200 bg-white p-4 text-sm">
-      <h2 className="text-base font-semibold">Book Trial</h2>
+    <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 text-sm">
+      <h2 className="text-lg font-extrabold tracking-tight">Book a trial class</h2>
       <select
+        aria-label="Trial class"
         value={offeringId}
         onChange={(event) => setOfferingId(event.target.value)}
-        className="rounded-md border border-page-300 px-3 py-2"
+        className="h-12 w-full rounded-xl border border-input bg-secondary px-4 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none md:text-sm"
       >
         <option value="">Select a trial</option>
         {activeOfferings.map((offering) => (
@@ -138,7 +146,8 @@ export function BookingFlow({
         value={participantName}
         onChange={(event) => setParticipantName(event.target.value)}
         placeholder="Participant name"
-        className="rounded-md border border-page-300 px-3 py-2"
+        aria-label="Participant name"
+        className="h-12 w-full rounded-xl border border-input bg-secondary px-4 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none md:text-sm"
       />
       <input
         value={age}
@@ -147,13 +156,15 @@ export function BookingFlow({
         min={0}
         max={99}
         placeholder="Age in years"
-        className="rounded-md border border-page-300 px-3 py-2"
+        aria-label="Age in years"
+        className="h-12 w-full rounded-xl border border-input bg-secondary px-4 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none md:text-sm"
       />
       {slots.length > 0 ? (
         <select
+          aria-label="Trial time"
           value={slotId}
           onChange={(event) => setSlotId(event.target.value)}
-          className="rounded-md border border-page-300 px-3 py-2"
+          className="h-12 w-full rounded-xl border border-input bg-secondary px-4 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none md:text-sm"
         >
           <option value="">Select a time</option>
           {slots.map((slot) => (
@@ -175,26 +186,29 @@ export function BookingFlow({
         value={contactName}
         onChange={(event) => setContactName(event.target.value)}
         placeholder="Adult contact name"
-        className="rounded-md border border-page-300 px-3 py-2"
+        aria-label="Adult contact name"
+        className="h-12 w-full rounded-xl border border-input bg-secondary px-4 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none md:text-sm"
       />
       <input
         value={contactEmail}
         onChange={(event) => setContactEmail(event.target.value)}
         type="email"
         placeholder="Email"
-        className="rounded-md border border-page-300 px-3 py-2"
+        aria-label="Email"
+        className="h-12 w-full rounded-xl border border-input bg-secondary px-4 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none md:text-sm"
       />
       <input
         value={contactPhone}
         onChange={(event) => setContactPhone(event.target.value)}
         placeholder="Phone"
-        className="rounded-md border border-page-300 px-3 py-2"
+        aria-label="Phone"
+        className="h-12 w-full rounded-xl border border-input bg-secondary px-4 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none md:text-sm"
       />
       <button
         type="button"
         onClick={openConfirmation}
         disabled={!selected || !slotId || !participantName || age === ""}
-        className="h-11 rounded-full bg-page-950 text-white disabled:opacity-40"
+        className="h-12 rounded-full bg-primary font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
       >
         Review booking
       </button>
@@ -237,14 +251,15 @@ function LeadForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-2 rounded-xl bg-page-50 p-3">
+    <form onSubmit={onSubmit} className="grid gap-2 rounded-xl bg-secondary p-4">
       <p>No matching trial time is open. Leave your details and the school will follow up.</p>
       <input
         required
         value={name}
         onChange={(event) => setName(event.target.value)}
         placeholder="Name"
-        className="rounded-md border border-page-300 px-3 py-2"
+        aria-label="Name"
+        className="h-12 w-full rounded-xl border border-input bg-secondary px-4 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none md:text-sm"
       />
       <input
         required
@@ -252,26 +267,29 @@ function LeadForm({
         value={email}
         onChange={(event) => setEmail(event.target.value)}
         placeholder="Email"
-        className="rounded-md border border-page-300 px-3 py-2"
+        aria-label="Email"
+        className="h-12 w-full rounded-xl border border-input bg-secondary px-4 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none md:text-sm"
       />
       <input
         required
         value={phone}
         onChange={(event) => setPhone(event.target.value)}
         placeholder="Phone"
-        className="rounded-md border border-page-300 px-3 py-2"
+        aria-label="Phone"
+        className="h-12 w-full rounded-xl border border-input bg-secondary px-4 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none md:text-sm"
       />
       <textarea
         value={need}
         onChange={(event) => setNeed(event.target.value)}
         placeholder="What are you looking for?"
-        className="rounded-md border border-page-300 px-3 py-2"
+        aria-label="What are you looking for?"
+        className="h-12 w-full rounded-xl border border-input bg-secondary px-4 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none md:text-sm"
       />
       {siteKey ? <Turnstile siteKey={siteKey} onSuccess={setToken} /> : null}
       <button
         type="submit"
         disabled={!token}
-        className="h-10 rounded-full bg-page-900 text-white disabled:opacity-40"
+        className="h-12 rounded-full bg-primary font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
       >
         Contact me
       </button>

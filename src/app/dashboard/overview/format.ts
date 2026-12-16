@@ -19,7 +19,7 @@ export function formatBookingConversion(
   if (eligibleSessions <= 0) {
     return {
       value: "—",
-      evidence: "No eligible sessions yet",
+      evidence: "No visits to your live page yet",
       defined: false,
     };
   }
@@ -28,7 +28,7 @@ export function formatBookingConversion(
   const display = Number.isInteger(rounded) ? `${rounded}%` : `${rounded.toFixed(1)}%`;
   return {
     value: display,
-    evidence: `${convertedSessions} of ${eligibleSessions} eligible sessions · All time`,
+    evidence: `${convertedSessions} of ${eligibleSessions} ${eligibleSessions === 1 ? "visit" : "visits"} booked a trial · All time`,
     defined: true,
   };
 }

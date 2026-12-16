@@ -1,9 +1,11 @@
 import { ArrowRight, ChevronDown, Circle, CircleCheck } from "lucide-react";
 import Link from "next/link";
 import type { CurrentSchool } from "@/lib/auth/current-school";
+import { CopyLinkButton } from "@/components/dashboard/copy-link-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { publicSchoolUrl } from "@/lib/site-url";
+import { cn } from "@/lib/utils";
 import { markPreviewedAction, publishSchoolAction } from "../actions";
 import { sectionHref } from "../settings/sections";
 import { formatBookingConversion, formatCountLabel } from "./format";
@@ -29,6 +31,10 @@ export async function OverviewBody({
     hasOffering: metrics.active_trial_classes > 0,
     hasWindow: metrics.active_class_times > 0,
   });
+  // The first open step is where the owner should go next.
+  const nextStepId = steps.find((step) => !step.done)?.id;
+  // Until every step is done, Preview is the next useful click, not Publish.
+  const ready = steps.every((step) => step.done);
   const emptyPublished =
     published &&
     metrics.upcoming_bookings === 0 &&
@@ -51,7 +57,7 @@ export async function OverviewBody({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 id="publication" className="text-base font-semibold">
+              <h2 id="publication" className="text-lg font-bold tracking-tight">
                 {published ? "Your booking page is live" : "Get your booking page live"}
               </h2>
               <Badge variant={published ? "success" : "muted"}>
@@ -75,24 +81,33 @@ export async function OverviewBody({
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
             {publicUrl ? (
-              <Button asChild variant="outline">
-                <a href={publicUrl}>View Page</a>
-              </Button>
+              <>
+                <CopyLinkButton url={publicUrl} />
+                <Button asChild variant="outline">
+                  <a href={publicUrl}>View Page</a>
+                </Button>
+              </>
             ) : null}
             <form action={markPreviewedAction}>
-              <Button type="submit" variant={published ? "outline" : "secondary"}>
+              <Button
+                type="submit"
+                variant={published ? "outline" : ready ? "secondary" : "default"}
+              >
                 Preview
               </Button>
             </form>
             {published ? null : (
               <form action={publishSchoolAction}>
-                <Button type="submit">Publish</Button>
+                <Button type="submit" variant={ready ? "default" : "outline"}>
+                  Publish
+                  <ArrowRight aria-hidden="true" />
+                </Button>
               </form>
             )}
           </div>
         </div>
         {published ? null : (
-          <ol className="grid gap-2 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ol className="grid gap-2.5 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-3">
             {steps.map((step) => (
               <li key={step.id} className="flex items-start gap-2.5 text-sm">
                 {step.done ? (
@@ -100,10 +115,18 @@ export async function OverviewBody({
                 ) : (
                   <Circle
                     aria-hidden="true"
-                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                    className={cn(
+                      "mt-0.5 size-4 shrink-0",
+                      step.id === nextStepId ? "text-brand" : "text-muted-foreground",
+                    )}
                   />
                 )}
-                <span className={step.done ? "text-muted-foreground" : "text-foreground"}>
+                <span
+                  className={cn(
+                    step.done ? "text-muted-foreground" : "text-foreground",
+                    step.id === nextStepId && "font-semibold",
+                  )}
+                >
                   <span className="sr-only">{step.done ? "Done: " : "To do: "}</span>
                   {step.href && !step.done ? (
                     <Link href={step.href} className="underline underline-offset-4">
@@ -120,7 +143,8 @@ export async function OverviewBody({
       </section>
 
       <section aria-label="Summary" className="flex flex-col gap-3">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {/* One grouped surface, not three cards (docs/dashboard-design-system.md). */}
+        <div className="grid grid-cols-1 divide-y divide-border rounded-lg border border-border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           <MetricCell
             label="Upcoming bookings"
             value={String(metrics.upcoming_bookings)}
@@ -150,7 +174,7 @@ export async function OverviewBody({
             }
           />
           <MetricCell
-            label="Booking conversion"
+            label="Visit to booking"
             value={conversion.value}
             evidence={conversion.evidence}
           />
@@ -191,14 +215,14 @@ export async function OverviewBody({
           </summary>
           <dl className="grid gap-x-6 gap-y-4 px-4 pt-1 pb-5 sm:grid-cols-2 md:px-5">
             <Detail
-              label="Eligible sessions"
+              label="Page visits"
               value={metrics.eligible_bookings}
-              hint="Public-page sessions with tracking that started on an approved, published page. Preview and known-bot sessions are excluded when the session is created. This does not mean every bot is eliminated, and these are not booking-ready prospects."
+              hint="Visits to your live public page. Preview and known-bot sessions are excluded when the session is created. This does not mean every bot is eliminated, and these are not booking-ready prospects."
             />
             <Detail
-              label="Converted sessions"
+              label="Visits that booked"
               value={metrics.converted_sessions}
-              hint="Eligible sessions that made at least one booking. A later cancellation does not undo that a booking was made. Each session counts once."
+              hint="Page visits that made at least one booking. A later cancellation does not undo that a booking was made. Each session counts once."
             />
             <Detail
               label="Chat-assisted bookings"
@@ -270,7 +294,7 @@ function MetricCell({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-card p-4 md:p-5">
+    <div className="flex min-w-0 flex-col gap-2 p-4 md:p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="text-metric leading-none font-semibold tabular-nums md:text-metric-lg">
         {value}

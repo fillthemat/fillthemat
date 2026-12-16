@@ -411,3 +411,21 @@ test("an FAQ can be edited without deleting it", async ({ page }) => {
   await item.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete Question" }).click();
 });
+
+test("Book this class opens booking with that class chosen", async ({ page }) => {
+  await page.goto("/dashboard/settings?section=profile");
+  const slug = await page.getByLabel("Public page address").inputValue();
+  await page.goto(`/s/${encodeURIComponent(slug)}?preview=1`);
+  const link = page.getByRole("link", { name: /^Book this class/ }).first();
+  const className = (await link.locator("..").getByRole("heading").textContent())?.trim();
+  await link.click();
+  await expect(page).toHaveURL(/[?&]class=/);
+  await expect(page.getByLabel("Trial class", { exact: true })).toBeVisible();
+  await expect
+    .poll(() =>
+      page
+        .getByLabel("Trial class", { exact: true })
+        .evaluate((select: HTMLSelectElement) => select.selectedOptions[0]?.textContent?.trim()),
+    )
+    .toBe(className);
+});

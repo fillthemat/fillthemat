@@ -12,7 +12,7 @@ describe("formatBookingStatus", () => {
 describe("formatEmailState", () => {
   it("humanizes delivery state", () => {
     expect(formatEmailState("failed")).toBe("Failed");
-    expect(formatEmailState(undefined)).toBe("—");
+    expect(formatEmailState(undefined)).toBe("Not sent");
   });
 });
 

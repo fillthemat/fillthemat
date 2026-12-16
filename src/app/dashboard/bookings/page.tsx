@@ -19,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import { sectionHref } from "../settings/sections";
 import { updateAttendanceAction } from "./actions";
 import { loadBookings } from "./queries";
@@ -68,15 +69,23 @@ export default async function BookingsPage({
         description="Trial classes families have booked. Mark who showed up after each class."
       />
       <nav aria-label="Booking filters" className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-1">
+        <div className="flex gap-1 rounded-full border border-border bg-card p-1">
           {FILTERS.map((item) => {
             const current = item.id === activeFilter;
             return (
-              <Button key={item.id} asChild variant={current ? "secondary" : "ghost"} size="sm">
-                <Link href={item.href} aria-current={current ? "page" : undefined}>
-                  {item.label}
-                </Link>
-              </Button>
+              <Link
+                key={item.id}
+                href={item.href}
+                aria-current={current ? "page" : undefined}
+                className={cn(
+                  "inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:outline-none md:min-h-8",
+                  current
+                    ? "bg-foreground text-background"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {item.label}
+              </Link>
             );
           })}
         </div>
@@ -125,19 +134,26 @@ export default async function BookingsPage({
                   </div>
                   <StatusBadges status={booking.status} preview={booking.is_preview} />
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  <ContactLine
-                    name={booking.contact_name_snapshot}
-                    email={booking.contact_email_snapshot}
-                  />
-                  <span className="mx-1">·</span>
-                  Confirmation email {formatEmailState(booking.email_deliveries[0]?.state)}
-                </p>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t border-border pt-2 text-xs">
+                  <dt className="text-muted-foreground">Contact</dt>
+                  <dd className="min-w-0 text-right">
+                    <ContactLine
+                      name={booking.contact_name_snapshot}
+                      email={booking.contact_email_snapshot}
+                      phone={booking.contact_phone_snapshot}
+                    />
+                  </dd>
+                  <dt className="text-muted-foreground">Confirmation email</dt>
+                  <dd className="text-right">
+                    {formatEmailState(booking.email_deliveries[0]?.state)}
+                  </dd>
+                </dl>
                 <BookingActions
                   id={booking.id}
                   status={booking.status}
                   startAt={new Date(booking.start_at)}
                   now={now}
+                  layout="card"
                 />
               </li>
             ))}
@@ -175,6 +191,8 @@ export default async function BookingsPage({
                       <ContactLine
                         name={booking.contact_name_snapshot}
                         email={booking.contact_email_snapshot}
+                        phone={booking.contact_phone_snapshot}
+                        stacked
                       />
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
@@ -186,6 +204,7 @@ export default async function BookingsPage({
                         status={booking.status}
                         startAt={new Date(booking.start_at)}
                         now={now}
+                        className="flex-nowrap"
                       />
                     </TableCell>
                   </TableRow>
@@ -202,25 +221,49 @@ export default async function BookingsPage({
 function StatusBadges({ status, preview }: { status: string; preview: boolean }) {
   return (
     <span className="flex flex-wrap gap-1">
-      <Badge variant={bookingStatusVariant(status)}>{formatBookingStatus(status)}</Badge>
+      <Badge variant={bookingStatusVariant(status)}>
+        {/* A live booking gets the accent dot; past states stay quiet. */}
+        {status === "booked" ? (
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />
+        ) : null}
+        {formatBookingStatus(status)}
+      </Badge>
       {/* Owner test bookings from the preview page, kept out of overview metrics. */}
       {preview ? <Badge variant="outline">Preview</Badge> : null}
     </span>
   );
 }
 
-function ContactLine({ name, email }: { name: string; email: string | null }) {
+/** `stacked` puts the email under the name, so table rows stay short. */
+function ContactLine({
+  name,
+  email,
+  phone = null,
+  stacked = false,
+}: {
+  name: string;
+  email: string | null;
+  phone?: string | null;
+  stacked?: boolean;
+}) {
+  const links = [
+    email ? { href: `mailto:${email}`, label: email } : null,
+    phone ? { href: `tel:${phone.replace(/[^\d+]/g, "")}`, label: phone } : null,
+  ].filter((link): link is { href: string; label: string } => link != null);
   return (
-    <span className="break-all">
-      {name}
-      {email ? (
-        <>
-          {" · "}
-          <a href={`mailto:${email}`} className="underline-offset-4 hover:underline">
-            {email}
+    <span className={cn(stacked && "flex flex-col gap-0.5")}>
+      <span className={cn(stacked && "text-foreground")}>{name}</span>
+      {links.map((link) => (
+        <span key={link.href}>
+          {stacked ? null : " · "}
+          <a
+            href={link.href}
+            className="wrap-break-word whitespace-nowrap underline-offset-4 hover:underline"
+          >
+            {link.label}
           </a>
-        </>
-      ) : null}
+        </span>
+      ))}
     </span>
   );
 }
@@ -230,18 +273,45 @@ function BookingActions({
   status,
   startAt,
   now,
+  className,
+  layout = "row",
 }: {
   id: string;
   status: string;
   startAt: Date;
   now: Date;
+  className?: string;
+  /**
+   * "row" keeps a table row's actions on one line. "card" gives the phone
+   * card two even attendance buttons and sets Cancel apart, so a coach
+   * marking attendance between classes can't hit it by accident.
+   */
+  layout?: "row" | "card";
 }) {
   const canAttend = status !== "cancelled";
   const canCancel = status === "booked" && startAt > now;
   if (!canAttend && !canCancel) return null;
 
+  if (layout === "card") {
+    return (
+      <div className={cn("flex flex-col gap-2", className)}>
+        {canAttend ? (
+          <div className="grid grid-cols-2 gap-2 **:[button]:w-full">
+            <AttendanceButton id={id} status="showed" label="Showed" />
+            <AttendanceButton id={id} status="no_show" label="No-show" />
+          </div>
+        ) : null}
+        {canCancel ? (
+          <div className="flex justify-end [&>form:not(:has(button))]:hidden">
+            <CancelBookingButton bookingId={id} />
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className={cn("flex flex-wrap items-center gap-1", className)}>
       {canAttend ? (
         <>
           <form action={updateAttendanceAction}>
@@ -262,5 +332,25 @@ function BookingActions({
       ) : null}
       {canCancel ? <CancelBookingButton bookingId={id} /> : null}
     </div>
+  );
+}
+
+function AttendanceButton({
+  id,
+  status,
+  label,
+}: {
+  id: string;
+  status: "showed" | "no_show";
+  label: string;
+}) {
+  return (
+    <form action={updateAttendanceAction}>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="status" value={status} />
+      <Button type="submit" variant="outline" size="sm">
+        {label}
+      </Button>
+    </form>
   );
 }

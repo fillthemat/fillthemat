@@ -50,6 +50,14 @@ function lastProposedTrial(messages: AssistantUIMessage[]): ProposedTrial | null
   return proposedTrial;
 }
 
+/** One tap is easier than typing on a phone; these cover what most families ask first. */
+const STARTERS = [
+  "I'm a complete beginner",
+  "Classes for my child",
+  "When can I try a class?",
+  "What should I bring?",
+] as const;
+
 export function BookingChat({
   slug,
   schoolName,
@@ -57,6 +65,7 @@ export function BookingChat({
   offerings,
   welcomeMessage,
   preview = false,
+  initialOfferingId,
 }: {
   slug: string;
   schoolName: string;
@@ -64,9 +73,11 @@ export function BookingChat({
   offerings: Offering[];
   welcomeMessage: string | null;
   preview?: boolean;
+  /** Set when a family tapped Book on a class card: open booking with it chosen. */
+  initialOfferingId?: string;
 }) {
   const [resumeToken, setResumeToken] = useState<string | null>(null);
-  const [bookRequested, setBookRequested] = useState(false);
+  const [bookRequested, setBookRequested] = useState(Boolean(initialOfferingId));
 
   useEffect(() => {
     setResumeToken(readConversationToken(slug));
@@ -115,30 +126,77 @@ export function BookingChat({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex min-h-80 flex-col rounded-2xl border border-page-200 bg-white">
-        <div className="flex-1 space-y-3 overflow-y-auto p-4 text-sm">
-          {welcomeMessage ? <p className="text-page-600">{welcomeMessage}</p> : null}
-          {messages.map((message) => (
-            <div key={message.id} className={message.role === "user" ? "text-right" : ""}>
-              {message.parts.some((part) => part.type === "text") ? (
-                <p>
-                  {message.parts
-                    .filter((part) => part.type === "text")
-                    .map((part) => part.text)
-                    .join("")}
-                </p>
-              ) : null}
-            </div>
-          ))}
-          {status === "streaming" ? <p className="text-page-400">…</p> : null}
+      <div className="flex min-h-96 flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-2xl shadow-black/40">
+        <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+          <span
+            aria-hidden="true"
+            className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground"
+          >
+            {schoolName.trim().charAt(0).toUpperCase()}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-bold">Ask {schoolName}</p>
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
+              Replies right away
+            </p>
+          </div>
+        </div>
+        <div
+          aria-live="polite"
+          className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-5 text-[15px] leading-snug"
+        >
+          {welcomeMessage ? (
+            <p className="max-w-[85%] self-start rounded-2xl rounded-bl-md bg-secondary px-4 py-3">
+              {welcomeMessage}
+            </p>
+          ) : null}
+          {messages.length === 0 && !messageLimitReached ? (
+            <ul aria-label="Suggested questions" className="mt-1 flex flex-wrap gap-2">
+              {STARTERS.map((starter) => (
+                <li key={starter}>
+                  <button
+                    type="button"
+                    onClick={() => void sendMessage({ text: starter })}
+                    className="min-h-10 rounded-full border border-input px-3.5 py-2 text-left text-sm font-semibold hover:border-ring hover:bg-brand-soft focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none"
+                  >
+                    {starter}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {messages.map((message) =>
+            message.parts.some((part) => part.type === "text") ? (
+              <p
+                key={message.id}
+                className={
+                  message.role === "user"
+                    ? "max-w-[85%] self-end rounded-2xl rounded-br-md bg-foreground px-4 py-3 text-background"
+                    : "max-w-[85%] self-start rounded-2xl rounded-bl-md bg-secondary px-4 py-3"
+                }
+              >
+                {message.parts
+                  .filter((part) => part.type === "text")
+                  .map((part) => part.text)
+                  .join("")}
+              </p>
+            ) : null,
+          )}
+          {status === "streaming" ? (
+            <p className="self-start rounded-2xl bg-secondary px-4 py-3 text-muted-foreground">
+              <span className="sr-only">Typing</span>
+              <span aria-hidden="true">•••</span>
+            </p>
+          ) : null}
           {messageLimitReached ? (
-            <p role="status" className="rounded-xl bg-page-50 p-3 text-page-600">
+            <p role="status" className="rounded-xl bg-secondary p-4 text-muted-foreground">
               {CONVERSATION_LIMIT_NOTICE}
             </p>
           ) : null}
         </div>
         <form
-          className="flex gap-2 border-t border-page-100 p-3"
+          className="flex gap-2 border-t border-border p-3"
           onSubmit={(event) => {
             event.preventDefault();
             const form = event.currentTarget;
@@ -155,9 +213,13 @@ export function BookingChat({
           <input
             name="message"
             placeholder="Ask about classes or times"
-            className="flex-1 rounded-full border border-page-300 px-4 py-2 text-sm"
+            aria-label="Ask about classes or times"
+            className="h-12 min-w-0 flex-1 rounded-full border border-input bg-secondary px-5 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none md:text-sm"
           />
-          <button type="submit" className="rounded-full bg-page-950 px-4 text-sm text-white">
+          <button
+            type="submit"
+            className="h-12 rounded-full bg-foreground px-5 text-sm font-bold text-background hover:bg-foreground/90"
+          >
             Send
           </button>
         </form>
@@ -165,19 +227,22 @@ export function BookingChat({
       <button
         type="button"
         onClick={() => setBookRequested(true)}
-        className="h-12 rounded-full bg-page-950 text-white"
+        className="h-14 rounded-full bg-primary text-base font-extrabold text-primary-foreground shadow-lg shadow-black/30 hover:bg-primary/90"
       >
-        Book Trial
+        Book a trial class
       </button>
       {showBook ? (
-        <BookingFlow
-          slug={slug}
-          schoolName={schoolName}
-          location={location}
-          offerings={offerings}
-          proposedTrial={proposedTrial}
-          preview={preview}
-        />
+        <div id="book" className="scroll-mt-6">
+          <BookingFlow
+            slug={slug}
+            schoolName={schoolName}
+            location={location}
+            offerings={offerings}
+            proposedTrial={proposedTrial}
+            initialOfferingId={initialOfferingId}
+            preview={preview}
+          />
+        </div>
       ) : null}
     </div>
   );

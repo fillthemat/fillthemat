@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { controlClass } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-const textareaVariants = cva("h-auto min-h-20 resize-y py-2", {
+const textareaVariants = cva("h-auto min-h-20 resize-y py-2 md:h-auto", {
   variants: {
     variant: {
       default: "",
