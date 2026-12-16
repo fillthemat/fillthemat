@@ -46,7 +46,9 @@ async function main() {
   const args = process.argv.slice(2);
   const page = args[0];
   const shots = await readdir(reviewDir).catch(() => [] as string[]);
-  const pages = [...new Set(shots.map((file) => file.replace(/-(desktop|mobile)\.png$/, "")))].sort();
+  const pages = [
+    ...new Set(shots.map((file) => file.replace(/-(desktop|mobile)\.png$/, ""))),
+  ].sort();
   if (!page || page.startsWith("--") || !isPageName(page)) {
     fail(
       `Usage: bun run ui:redesign <page> [--brief "..."]\nPages: ${pages.join(", ") || "none yet; run bun run ui:review first"}`,
