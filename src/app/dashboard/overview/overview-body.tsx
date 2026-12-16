@@ -120,7 +120,8 @@ export async function OverviewBody({
       </section>
 
       <section aria-label="Summary" className="flex flex-col gap-3">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {/* One grouped surface, not three cards (docs/dashboard-design-system.md). */}
+        <div className="grid grid-cols-1 divide-y divide-border rounded-lg border border-border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           <MetricCell
             label="Upcoming bookings"
             value={String(metrics.upcoming_bookings)}
@@ -270,7 +271,7 @@ function MetricCell({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-card p-4 md:p-5">
+    <div className="flex min-w-0 flex-col gap-2 p-4 md:p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="text-metric leading-none font-semibold tabular-nums md:text-metric-lg">
         {value}

@@ -170,8 +170,8 @@ bun run ui:redesign bookings --brief "Make the row actions easier to scan"
 ```
 
 It sends the page's two `ui:review` screenshots and this document to Juice 1
-and writes `test-results/ui-redesign/<page>.html`, plus the design rendered at
-1280px and 390px next to the originals. Treat the HTML as a reference: rebuild
+and writes `.ui-redesign/<page>.html`, plus the design rendered at 1280px and
+390px next to the screenshots it started from (`<page>-before-*.png`). Treat the HTML as a reference: rebuild
 the layout, grouping and hierarchy worth keeping with `src/components/ui/` and
 these tokens, then run `ui:review` again. Do not paste its markup or styles.
 

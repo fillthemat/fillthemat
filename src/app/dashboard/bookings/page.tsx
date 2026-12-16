@@ -126,19 +126,25 @@ export default async function BookingsPage({
                   </div>
                   <StatusBadges status={booking.status} preview={booking.is_preview} />
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  <ContactLine
-                    name={booking.contact_name_snapshot}
-                    email={booking.contact_email_snapshot}
-                  />
-                  <span className="mx-1">·</span>
-                  Confirmation email {formatEmailState(booking.email_deliveries[0]?.state)}
-                </p>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t border-border pt-2 text-xs">
+                  <dt className="text-muted-foreground">Contact</dt>
+                  <dd className="min-w-0 text-right">
+                    <ContactLine
+                      name={booking.contact_name_snapshot}
+                      email={booking.contact_email_snapshot}
+                    />
+                  </dd>
+                  <dt className="text-muted-foreground">Confirmation email</dt>
+                  <dd className="text-right">
+                    {formatEmailState(booking.email_deliveries[0]?.state)}
+                  </dd>
+                </dl>
                 <BookingActions
                   id={booking.id}
                   status={booking.status}
                   startAt={new Date(booking.start_at)}
                   now={now}
+                  className="flex-nowrap *:flex-1 **:[button]:w-full [&>form:not(:has(button))]:hidden"
                 />
               </li>
             ))}
@@ -176,6 +182,7 @@ export default async function BookingsPage({
                       <ContactLine
                         name={booking.contact_name_snapshot}
                         email={booking.contact_email_snapshot}
+                        stacked
                       />
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
@@ -211,13 +218,22 @@ function StatusBadges({ status, preview }: { status: string; preview: boolean })
   );
 }
 
-function ContactLine({ name, email }: { name: string; email: string | null }) {
+/** `stacked` puts the email under the name, so table rows stay short. */
+function ContactLine({
+  name,
+  email,
+  stacked = false,
+}: {
+  name: string;
+  email: string | null;
+  stacked?: boolean;
+}) {
   return (
-    <span>
-      {name}
+    <span className={cn(stacked && "flex flex-col gap-0.5")}>
+      <span className={cn(stacked && "text-foreground")}>{name}</span>
       {email ? (
         <>
-          {" · "}
+          {stacked ? null : " · "}
           <a
             href={`mailto:${email}`}
             className="wrap-break-word underline-offset-4 hover:underline"

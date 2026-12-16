@@ -5,8 +5,9 @@
  *   bun run ui:review                       # screenshots in test-results/ui-review/
  *   bun run ui:redesign bookings [--brief "Make the row actions easier to scan"]
  *
- * Writes test-results/ui-redesign/<page>.html plus <page>-desktop.png and
- * <page>-mobile.png. The HTML is a reference for the coding agent, not code to
+ * Writes .ui-redesign/<page>.html, the design rendered as <page>-desktop.png
+ * and <page>-mobile.png, and the screenshots it started from as
+ * <page>-before-desktop.png and <page>-before-mobile.png. The HTML is a reference for the coding agent, not code to
  * ship: rebuild the parts worth keeping with our components and tokens.
  * Uses the AI Gateway credentials from `bunx vercel env pull`. One run takes
  * one to three minutes and costs roughly $0.10–0.50.
@@ -26,7 +27,8 @@ import {
 
 const root = resolve(import.meta.dir, "..");
 const reviewDir = join(root, "test-results", "ui-review");
-const outDir = join(root, "test-results", "ui-redesign");
+// Outside test-results/, which Playwright empties at the start of every run.
+const outDir = join(root, ".ui-redesign");
 const VIEWPORTS = [
   { name: "desktop", width: 1280, height: 800 },
   { name: "mobile", width: 390, height: 844 },
@@ -95,6 +97,11 @@ async function main() {
   }
   const htmlPath = join(outDir, `${page}.html`);
   await writeFile(htmlPath, html);
+  await Promise.all(
+    VIEWPORTS.map(({ name }, index) =>
+      writeFile(join(outDir, `${page}-before-${name}.png`), data[index]!),
+    ),
+  );
 
   const browser = await chromium.launch();
   try {
@@ -104,6 +111,8 @@ async function main() {
       await tab.screenshot({
         path: join(outDir, `${page}-${viewport.name}.png`),
         fullPage: true,
+        // Juice designs fade content in; finish those animations before capture.
+        animations: "disabled",
       });
       await tab.close();
     }
@@ -116,7 +125,7 @@ async function main() {
     `Done in ${seconds}s (${result.usage.inputTokens ?? "?"} in / ${result.usage.outputTokens ?? "?"} out tokens).`,
   );
   console.log(`Design:   ${htmlPath}`);
-  console.log(`Compare:  ${reviewDir}/${page}-{desktop,mobile}.png`);
+  console.log(`Compare:  ${outDir}/${page}-before-{desktop,mobile}.png`);
   console.log(`     vs.  ${outDir}/${page}-{desktop,mobile}.png`);
 }
 
