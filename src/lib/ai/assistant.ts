@@ -12,7 +12,7 @@ import {
   type UIMessageChunk,
   type UIMessageStreamOnEndCallback,
 } from "ai";
-import { MAX_AGENT_STEPS } from "@/lib/security/request-limits";
+import { MAX_AGENT_STEPS, MAX_REPLY_OUTPUT_TOKENS } from "@/lib/security/request-limits";
 import type { AssistantContext } from "./context";
 import { catalogInstructions } from "./catalog-instructions";
 import { assistantInstructions } from "./instructions";
@@ -53,6 +53,7 @@ async function createAssistant({
     // never reaches the instructions.
     instructions: `${assistantInstructions({ ...school, faqs: catalog.faqs })}\n\n${catalogInstructions({ school, catalog, now })}`,
     stopWhen: isStepCount(MAX_AGENT_STEPS),
+    maxOutputTokens: MAX_REPLY_OUTPUT_TOKENS,
     providerOptions: {
       gateway: {
         // Anthropic caches only where a request marks it; the Gateway marks

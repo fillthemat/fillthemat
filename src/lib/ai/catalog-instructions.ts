@@ -1,5 +1,6 @@
 import { formatInTimeZone } from "date-fns-tz";
 import type { AssistantContext } from "./context";
+import { neutralizeDelimiters } from "./instructions";
 import { trialAvailability } from "./tools/trial-availability";
 
 /** Platform-authored guidance for the inline catalog, part of the provenance hash. */
@@ -8,7 +9,7 @@ export const CATALOG_INSTRUCTIONS = `The current local date and time at the scho
 function line(name: string, value: string | number | null | undefined): string[] {
   if (value == null) return [];
   // One line per field keeps tenant text from forging catalog entries.
-  const body = String(value).replace(/\s+/g, " ").trim();
+  const body = neutralizeDelimiters(String(value).replace(/\s+/g, " ").trim());
   return body ? [`  ${name}: ${body}`] : [];
 }
 
