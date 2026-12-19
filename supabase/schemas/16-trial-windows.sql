@@ -19,6 +19,9 @@ CREATE TABLE public.trial_windows (
     CONSTRAINT trial_windows_offering_fk FOREIGN KEY (school_id, trial_offering_id) REFERENCES public.trial_offerings(school_id, id) ON DELETE CASCADE
 );
 
+-- Cover school-scoped foreign keys.
+CREATE INDEX trial_windows_school_offering_idx ON public.trial_windows (school_id, trial_offering_id);
+
 CREATE TRIGGER trial_windows_set_updated_at
 BEFORE UPDATE ON public.trial_windows
 FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -43,7 +46,7 @@ USING (
     school_id = (
         SELECT s.school_id
         FROM public.school_settings s
-        WHERE s.owner_user_id = auth.uid()
+        WHERE s.owner_user_id = (SELECT auth.uid())
     )
 );
 

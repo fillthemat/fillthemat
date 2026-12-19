@@ -41,6 +41,15 @@ CREATE TABLE public.bookings (
     CONSTRAINT bookings_landing_session_fk FOREIGN KEY (school_id, landing_session_id) REFERENCES public.landing_sessions(school_id, id) ON DELETE SET NULL (landing_session_id)
 );
 
+-- Cover school-scoped foreign keys.
+CREATE INDEX bookings_school_contact_idx ON public.bookings (school_id, contact_id);
+CREATE INDEX bookings_school_conversation_idx ON public.bookings (school_id, conversation_id);
+CREATE INDEX bookings_school_landing_session_idx ON public.bookings (school_id, landing_session_id);
+CREATE INDEX bookings_school_occurrence_idx ON public.bookings (school_id, trial_occurrence_id);
+CREATE INDEX bookings_school_offering_idx ON public.bookings (school_id, trial_offering_id);
+CREATE INDEX bookings_school_participant_idx ON public.bookings (school_id, participant_id);
+CREATE INDEX bookings_school_window_idx ON public.bookings (school_id, trial_window_id);
+
 CREATE UNIQUE INDEX bookings_active_participant_occurrence ON public.bookings USING btree (trial_occurrence_id, participant_id) WHERE status <> 'cancelled';
 CREATE INDEX bookings_email_quota_idx ON public.bookings (school_id, contact_email_snapshot, created_at);
 CREATE INDEX bookings_phone_quota_idx ON public.bookings (school_id, contact_phone_snapshot, created_at);
@@ -62,7 +71,7 @@ USING (
     school_id = (
         SELECT s.school_id
         FROM public.school_settings s
-        WHERE s.owner_user_id = auth.uid()
+        WHERE s.owner_user_id = (SELECT auth.uid())
     )
 );
 
