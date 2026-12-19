@@ -26,7 +26,7 @@ USING (
     school_id = (
         SELECT s.school_id
         FROM public.school_settings s
-        WHERE s.owner_user_id = auth.uid()
+        WHERE s.owner_user_id = (SELECT auth.uid())
     )
 );
 

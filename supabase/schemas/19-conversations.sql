@@ -17,6 +17,10 @@ CREATE TABLE public.conversations (
     CONSTRAINT conversations_contact_fk FOREIGN KEY (school_id, contact_id) REFERENCES public.contacts(school_id, id) ON DELETE SET NULL (contact_id)
 );
 
+-- Cover school-scoped foreign keys.
+CREATE INDEX conversations_school_contact_idx ON public.conversations (school_id, contact_id);
+CREATE INDEX conversations_school_landing_session_idx ON public.conversations (school_id, landing_session_id);
+
 CREATE UNIQUE INDEX conversations_resume_token_hash ON public.conversations USING btree (school_id, resume_token_hash) WHERE ended_at IS NULL;
 CREATE UNIQUE INDEX conversations_school_wa_id_hash ON public.conversations USING btree (school_id, wa_id_hash) WHERE wa_id_hash IS NOT NULL AND ended_at IS NULL;
 
@@ -42,6 +46,6 @@ USING (
     school_id = (
         SELECT s.school_id
         FROM public.school_settings s
-        WHERE s.owner_user_id = auth.uid()
+        WHERE s.owner_user_id = (SELECT auth.uid())
     )
 );

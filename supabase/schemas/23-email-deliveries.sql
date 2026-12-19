@@ -24,6 +24,10 @@ CREATE TABLE public.email_deliveries (
     CONSTRAINT email_deliveries_lead_fk FOREIGN KEY (school_id, lead_id) REFERENCES public.leads(school_id, id) ON DELETE CASCADE
 );
 
+-- Cover school-scoped foreign keys.
+CREATE INDEX email_deliveries_school_booking_idx ON public.email_deliveries (school_id, booking_id);
+CREATE INDEX email_deliveries_school_lead_idx ON public.email_deliveries (school_id, lead_id);
+
 CREATE INDEX email_deliveries_due_idx ON public.email_deliveries USING btree (state, next_attempt_at);
 CREATE INDEX email_deliveries_provider_id_idx ON public.email_deliveries (provider_id);
 CREATE INDEX email_deliveries_booking_id_idx ON public.email_deliveries (booking_id);
@@ -47,7 +51,7 @@ USING (
     school_id = (
         SELECT s.school_id
         FROM public.school_settings s
-        WHERE s.owner_user_id = auth.uid()
+        WHERE s.owner_user_id = (SELECT auth.uid())
     )
 );
 

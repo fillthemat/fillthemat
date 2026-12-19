@@ -19,6 +19,9 @@ CREATE TABLE public.whatsapp_jobs (
     terminal_cause text
 );
 
+-- Cover school-scoped foreign keys.
+CREATE INDEX whatsapp_jobs_school_idx ON public.whatsapp_jobs (school_id);
+
 CREATE INDEX whatsapp_jobs_due_idx ON public.whatsapp_jobs USING btree (state, next_attempt_at);
 CREATE INDEX whatsapp_jobs_recipient_idx ON public.whatsapp_jobs (phone_number_id, (payload->>'waId'), created_at);
 CREATE TRIGGER whatsapp_job_death AFTER UPDATE ON public.whatsapp_jobs
@@ -41,6 +44,6 @@ USING (
     school_id = (
         SELECT s.school_id
         FROM public.school_settings s
-        WHERE s.owner_user_id = auth.uid()
+        WHERE s.owner_user_id = (SELECT auth.uid())
     )
 );

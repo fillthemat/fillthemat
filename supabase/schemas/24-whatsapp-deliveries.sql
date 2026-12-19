@@ -32,6 +32,10 @@ CREATE TABLE public.whatsapp_deliveries (
     CONSTRAINT whatsapp_deliveries_lead_fk FOREIGN KEY (school_id, lead_id) REFERENCES public.leads(school_id, id) ON DELETE CASCADE
 );
 
+-- Cover school-scoped foreign keys.
+CREATE INDEX whatsapp_deliveries_school_booking_idx ON public.whatsapp_deliveries (school_id, booking_id);
+CREATE INDEX whatsapp_deliveries_school_lead_idx ON public.whatsapp_deliveries (school_id, lead_id);
+
 CREATE INDEX whatsapp_deliveries_due_idx ON public.whatsapp_deliveries USING btree (state, next_attempt_at);
 CREATE INDEX whatsapp_deliveries_provider_idx ON public.whatsapp_deliveries (provider_id) WHERE provider_id IS NOT NULL;
 CREATE TRIGGER whatsapp_confirmation AFTER UPDATE ON public.whatsapp_deliveries
@@ -55,6 +59,6 @@ USING (
     school_id = (
         SELECT s.school_id
         FROM public.school_settings s
-        WHERE s.owner_user_id = auth.uid()
+        WHERE s.owner_user_id = (SELECT auth.uid())
     )
 );

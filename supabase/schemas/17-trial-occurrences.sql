@@ -19,6 +19,10 @@ CREATE TABLE public.trial_occurrences (
     CONSTRAINT trial_occurrences_offering_fk FOREIGN KEY (school_id, trial_offering_id) REFERENCES public.trial_offerings(school_id, id) ON DELETE RESTRICT
 );
 
+-- Cover school-scoped foreign keys.
+CREATE INDEX trial_occurrences_school_offering_idx ON public.trial_occurrences (school_id, trial_offering_id);
+CREATE INDEX trial_occurrences_school_window_idx ON public.trial_occurrences (school_id, trial_window_id);
+
 CREATE TRIGGER trial_occurrences_set_updated_at
 BEFORE UPDATE ON public.trial_occurrences
 FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -36,7 +40,7 @@ USING (
     school_id = (
         SELECT s.school_id
         FROM public.school_settings s
-        WHERE s.owner_user_id = auth.uid()
+        WHERE s.owner_user_id = (SELECT auth.uid())
     )
 );
 

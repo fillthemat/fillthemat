@@ -17,6 +17,10 @@ CREATE TABLE public.whatsapp_booking_intents (
     CONSTRAINT whatsapp_booking_intents_offering_fk FOREIGN KEY (school_id, offering_id) REFERENCES public.trial_offerings(school_id, id) ON DELETE CASCADE
 );
 
+-- Cover school-scoped foreign keys.
+CREATE INDEX wa_booking_intents_school_conversation_idx ON public.whatsapp_booking_intents (school_id, conversation_id);
+CREATE INDEX wa_booking_intents_school_offering_idx ON public.whatsapp_booking_intents (school_id, offering_id);
+
 CREATE UNIQUE INDEX whatsapp_booking_intents_active_pending ON public.whatsapp_booking_intents USING btree (conversation_id) WHERE state = 'pending';
 
 CREATE TRIGGER whatsapp_booking_intents_set_updated_at
@@ -36,6 +40,6 @@ USING (
     school_id = (
         SELECT s.school_id
         FROM public.school_settings s
-        WHERE s.owner_user_id = auth.uid()
+        WHERE s.owner_user_id = (SELECT auth.uid())
     )
 );

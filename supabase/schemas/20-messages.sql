@@ -32,6 +32,6 @@ USING (
         FROM public.conversations c
         JOIN public.school_settings s ON s.school_id = c.school_id
         WHERE c.id = public.messages.conversation_id
-          AND s.owner_user_id = auth.uid()
+          AND s.owner_user_id = (SELECT auth.uid())
     )
 );

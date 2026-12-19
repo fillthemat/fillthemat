@@ -12,6 +12,9 @@ CREATE TABLE public.participants (
     CONSTRAINT participants_contact_fk FOREIGN KEY (school_id, contact_id) REFERENCES public.contacts(school_id, id) ON DELETE CASCADE
 );
 
+-- Cover school-scoped foreign keys.
+CREATE INDEX participants_school_contact_idx ON public.participants (school_id, contact_id);
+
 CREATE TRIGGER participants_set_updated_at
 BEFORE UPDATE ON public.participants
 FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -29,6 +32,6 @@ USING (
     school_id = (
         SELECT s.school_id
         FROM public.school_settings s
-        WHERE s.owner_user_id = auth.uid()
+        WHERE s.owner_user_id = (SELECT auth.uid())
     )
 );
