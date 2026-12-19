@@ -23,14 +23,21 @@ export function formatBookingConversion(
       defined: false,
     };
   }
-  const rate = (convertedSessions / eligibleSessions) * 100;
-  const rounded = Math.round(rate * 10) / 10;
-  const display = Number.isInteger(rounded) ? `${rounded}%` : `${rounded.toFixed(1)}%`;
   return {
-    value: display,
+    value: formatRate(convertedSessions, eligibleSessions),
     evidence: `${convertedSessions} of ${eligibleSessions} ${eligibleSessions === 1 ? "visit" : "visits"} booked a trial · All time`,
     defined: true,
   };
+}
+
+/**
+ * A share as a percentage rounded to one decimal, never clamped. The overview and
+ * the weekly owner report both use it so the same counts read the same way.
+ * Callers handle a zero denominator, which is undefined rather than 0%.
+ */
+export function formatRate(numerator: number, denominator: number): string {
+  const rounded = Math.round((numerator / denominator) * 100 * 10) / 10;
+  return Number.isInteger(rounded) ? `${rounded}%` : `${rounded.toFixed(1)}%`;
 }
 
 export function formatCountLabel(count: number, singular: string): string {

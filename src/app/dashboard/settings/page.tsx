@@ -143,6 +143,7 @@ async function SectionContent({
           parkingNotes: school.parking_notes ?? "",
           accessNotes: school.access_notes ?? "",
           trialGuidance: school.trial_guidance ?? "",
+          weeklyReport: school.weekly_report_enabled ? "on" : "off",
         }}
       />
     );

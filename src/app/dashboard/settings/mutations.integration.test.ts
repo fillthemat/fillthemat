@@ -238,6 +238,43 @@ it("updates profile and unpublished identity atomically, but locks published ide
   });
   expect(locked.error).not.toBeNull();
   expect(
+    (
+      await client
+        .from("school_settings")
+        .select("weekly_report_enabled")
+        .eq("school_id", school)
+        .single()
+    ).data?.weekly_report_enabled,
+  ).toBe(true);
+  // The weekly report choice is owner-editable through the profile RPC and its column grant.
+  const optedOut = await client.rpc("update_school_profile", {
+    p_school_id: school,
+    p_slug: slug,
+    p_timezone: "Europe/London",
+    p_profile: {
+      name: "Renamed",
+      notification_email: "owner@local.test",
+      weekly_report_enabled: false,
+    },
+  });
+  expect(optedOut.error).toBeNull();
+  const kept = await client.rpc("update_school_profile", {
+    p_school_id: school,
+    p_slug: slug,
+    p_timezone: "Europe/London",
+    p_profile: { name: "Renamed", notification_email: "owner@local.test" },
+  });
+  expect(kept.error).toBeNull();
+  expect(
+    (
+      await client
+        .from("school_settings")
+        .select("weekly_report_enabled")
+        .eq("school_id", school)
+        .single()
+    ).data?.weekly_report_enabled,
+  ).toBe(false);
+  expect(
     (await client.from("school_profiles").select("name").eq("school_id", school).single()).data
       ?.name,
   ).toBe("Renamed");
