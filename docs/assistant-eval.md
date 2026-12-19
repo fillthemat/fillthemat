@@ -157,6 +157,12 @@ Comparison needs the saved report from each run; it is offline and makes no
 model/API calls. A passing no-regression gate does not imply all baseline cases
 passed, so also inspect existing baseline failures.
 
+## Red team
+
+`--dataset redteam` runs the red-team cases through this same runner, judge and
+comparison. See [assistant-redteam.md](assistant-redteam.md) for the cases, the
+credential-free compromised-model and platform layers, and current findings.
+
 ## Offline tests
 
 ```bash
