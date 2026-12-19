@@ -5,7 +5,7 @@ vi.mock("server-only", () => ({}));
 
 const offeringId = "11111111-1111-4111-8111-111111111111";
 
-function dependencies(overrides: Partial<McpDependencies> = {}) {
+function dependencies() {
   return {
     searchSchools: vi.fn().mockResolvedValue([{ slug: "tiger-dojo", name: "Tiger Dojo" }]),
     getSchoolDetails: vi.fn().mockResolvedValue({ ok: true, school: { slug: "tiger-dojo" } }),
@@ -26,7 +26,6 @@ function dependencies(overrides: Partial<McpDependencies> = {}) {
     rateLimit: vi.fn().mockReturnValue({ ok: true, remaining: 10, resetAt: 0 }),
     siteUrl: () => "https://fillthemat.test",
     logFailure: vi.fn(),
-    ...overrides,
   } satisfies McpDependencies;
 }
 

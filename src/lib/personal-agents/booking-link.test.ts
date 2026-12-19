@@ -199,16 +199,25 @@ describe("createBookingLink", () => {
   });
 
   it.each([
-    ["full", () => mocks.loadSchoolCatalog.mockResolvedValue(catalog({ bookedCount: 4 }))],
-    ["inside the minimum lead time", () => undefined, new Date("2026-01-06T17:00:00Z")],
-    ["past", () => undefined, new Date("2026-01-07T00:00:00Z")],
-  ] as const)("refuses a %s trial time", async (_label, arrange, at = now) => {
-    arrange();
-    expect(await createBookingLink({ school: "tiger-dojo", offeringId, slotId }, at)).toEqual({
-      ok: false,
-      code: "slot_unavailable",
-    });
-  });
+    [
+      "full",
+      () => {
+        mocks.loadSchoolCatalog.mockResolvedValue(catalog({ bookedCount: 4 }));
+      },
+      now,
+    ],
+    ["inside the minimum lead time", () => {}, new Date("2026-01-06T17:00:00Z")],
+    ["past", () => {}, new Date("2026-01-07T00:00:00Z")],
+  ] satisfies [string, () => void, Date][])(
+    "refuses a %s trial time",
+    async (_label, arrange, at) => {
+      arrange();
+      expect(await createBookingLink({ school: "tiger-dojo", offeringId, slotId }, at)).toEqual({
+        ok: false,
+        code: "slot_unavailable",
+      });
+    },
+  );
 
   it("refuses forged slot IDs, including another window's", async () => {
     for (const forged of [
