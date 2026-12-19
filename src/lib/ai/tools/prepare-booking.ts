@@ -8,7 +8,7 @@ import { trialAvailability } from "./trial-availability";
 export function prepareBooking(ctx: AssistantContext) {
   return tool({
     description:
-      'Revalidate a trial offering and trial occurrence and return a Booking Intent for the booking confirmation flow. It only prepares the booking: the prospect finishes by tapping the confirmation button shown with your reply. Collect the participant name and age first so the platform can book without asking again. Returns ineligible_age when a provided age is outside the offering\'s age range; a missing age is accepted and collected at confirmation. Eligibility is determined only by offering age ranges. Do not override them. Class times come only from tools. Never invent, round, or "hold" a time.',
+      'Revalidate a trial offering and trial occurrence and return a Booking Intent for the booking confirmation flow. It only prepares the booking: the prospect finishes by tapping the confirmation button shown with your reply. Collect the participant name and age first so the platform can book without asking again. Returns ineligible_age when a provided age is outside the offering\'s age range; a missing age is accepted and collected at confirmation. Eligibility is determined only by offering age ranges. Do not override them. Class times come only from the trial catalog. Never invent, round, or "hold" a time.',
     inputSchema: z.object({
       offeringId: z.string().uuid(),
       slotId: z.string().min(1),

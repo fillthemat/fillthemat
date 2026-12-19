@@ -1,5 +1,6 @@
 import { asSchema, type Tool } from "ai";
 import { createHash } from "node:crypto";
+import { CATALOG_INSTRUCTIONS } from "./catalog-instructions";
 import { PLATFORM_INSTRUCTIONS } from "./instructions";
 
 /** Hash only platform-authored instructions and model-facing tool definitions. */
@@ -16,7 +17,11 @@ export async function platformInstructionsHash(
   return createHash("sha256")
     .update(
       JSON.stringify(
-        { instructions: PLATFORM_INSTRUCTIONS, tools: definitions },
+        {
+          instructions: PLATFORM_INSTRUCTIONS,
+          catalogInstructions: CATALOG_INSTRUCTIONS,
+          tools: definitions,
+        },
         (_key, value: unknown) => {
           // JSON object key order is not behaviour; array order is preserved.
           if (value && typeof value === "object" && !Array.isArray(value)) {

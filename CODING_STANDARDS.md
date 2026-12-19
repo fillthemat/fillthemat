@@ -13,7 +13,7 @@ _Example_: `src/app/api/bookings/route.ts` → `src/lib/schedule/book-slot.ts`
 `supabase/schemas` holds declarative definitions and `supabase/migrations` holds generated migrations. `src/db/types.ts` holds generated Supabase types. Library functions and dashboard server code use Supabase clients; direct SQL connections are only for test fixtures and helpers. Booking checks and writes stay together in `book-slot.ts`.
 
 **The assistant prepares; the platform books**:
-The assistant proposes a Booking Intent or Lead Request, never a booking or lead. Enforce rules in code, not just instructions; keep school facts in instructions and fetch trial offerings and occurrences through tools.
+The assistant proposes a Booking Intent or Lead Request, never a booking or lead. Enforce rules in code, not just instructions; keep school facts, trial offerings and open trial occurrences in instructions, and revalidate every booking in tools.
 _Example_: `src/lib/ai/tools/prepare-booking.ts`
 
 ## Database migrations

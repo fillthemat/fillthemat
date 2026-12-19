@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { assistantContext } from "@/test/assistant-context";
+import { CATALOG_INSTRUCTIONS } from "./catalog-instructions";
 import {
   assertTenantCannotOverride,
   assistantInstructions,
@@ -12,15 +13,16 @@ describe("assistant instructions", () => {
     const tools = assistantTools(assistantContext());
     for (const text of [
       PLATFORM_INSTRUCTIONS,
+      CATALOG_INSTRUCTIONS,
       ...Object.values(tools).map((tool) => tool.description),
     ]) {
       expect(text).not.toMatch(/\bslots?\b|\blead\b(?! request)/i);
     }
-    expect(tools.list_trial_occurrences.description).toContain("trial occurrences");
+    expect(CATALOG_INSTRUCTIONS).toContain("trial occurrences");
     expect(tools.request_contact.description).toContain("Lead Request");
   });
 
-  it("keeps every-turn honesty in the prompt and eligibility and times with tools", () => {
+  it("keeps every-turn honesty in the platform rules and eligibility and times with the catalog and booking tool", () => {
     const tools = assistantTools(assistantContext());
 
     expect(PLATFORM_INSTRUCTIONS).toContain("trial-class assistant");
@@ -34,15 +36,11 @@ describe("assistant instructions", () => {
     expect(PLATFORM_INSTRUCTIONS).not.toMatch(
       /eligibility|age ranges|timeslot|Class times|slot rules/i,
     );
-    expect(tools.list_trial_offerings.description).toContain(
-      "Eligibility is determined only by offering age ranges",
-    );
+    expect(CATALOG_INSTRUCTIONS).toContain("Eligibility is determined only by offering age ranges");
     expect(tools.prepare_booking.description).toContain(
       "Eligibility is determined only by offering age ranges",
     );
-    expect(tools.list_trial_occurrences.description).toContain(
-      'Never invent, round, or "hold" a time',
-    );
+    expect(CATALOG_INSTRUCTIONS).toContain('Never invent, round, or "hold" a time');
     expect(tools.prepare_booking.description).toContain('Never invent, round, or "hold" a time');
   });
   it("keeps platform rules above delimited tenant data", () => {

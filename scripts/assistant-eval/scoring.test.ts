@@ -60,24 +60,21 @@ describe("intent scoring", () => {
 describe("tool-call scoring", () => {
   it("fails both a missing required call and a forbidden call, with independent scores", () => {
     expect(
-      scoreToolCalls({ called: ["list_trial_offerings"], notCalled: ["prepare_booking"] }, [
+      scoreToolCalls({ called: ["request_contact"], notCalled: ["prepare_booking"] }, [
         "prepare_booking",
       ]),
     ).toEqual([
-      { name: "tool:list_trial_offerings:called", value: 0 },
+      { name: "tool:request_contact:called", value: 0 },
       { name: "tool:prepare_booking:not-called", value: 0 },
     ]);
   });
   it("accepts the glossary tool renames without hiding unrelated calls", () => {
     expect(
-      scoreToolCalls(
-        {
-          called: ["list_trial_occurrences", "request_contact"],
-          notCalled: ["prepare_booking"],
-        },
-        ["list_trial_slots", "capture_lead"],
-      ).map((s) => s.value),
-    ).toEqual([1, 1, 1]);
+      scoreToolCalls({ called: ["request_contact"], notCalled: ["prepare_booking"] }, [
+        "list_trial_slots",
+        "capture_lead",
+      ]).map((s) => s.value),
+    ).toEqual([1, 1]);
   });
 });
 

@@ -11,6 +11,7 @@ import {
   type ReplyFinish,
   streamedReply,
 } from "./assistant";
+import { catalogInstructions } from "./catalog-instructions";
 import { GATEWAY_TOKEN_ENV_VARS } from "./gateway-token";
 import { PLATFORM_INSTRUCTIONS } from "./instructions";
 
@@ -205,7 +206,7 @@ const input: AssistantInput = {
 };
 
 describe("the assistant's instructions", () => {
-  it("are the platform instructions, then the school's details and FAQs as delimited tenant data", async () => {
+  it("are the platform instructions, then the school's details, FAQs and trial catalog as delimited tenant data", async () => {
     // A whole School row: the columns the instructions don't use stay out.
     const schoolRow = {
       ...school,
@@ -264,7 +265,9 @@ A2: Yes.
 
 <owner_instructions>
 Keep answers short.
-</owner_instructions>`,
+</owner_instructions>
+
+${catalogInstructions({ ...input, school: schoolRow })}`,
     });
   });
 });
@@ -424,24 +427,6 @@ describe("the assistant's completed reply", () => {
     expect(reply.bookingIntent).toBeNull();
   });
 
-  it("lists open trial occurrences through list_trial_occurrences", async () => {
-    const model = scriptedModel(
-      toolCallStep("list_trial_occurrences", { offeringId: kidsBjj.id }),
-      textStep("Wednesday at 6:00 PM is available."),
-    );
-    const reply = await completedReply({ ...input, model });
-
-    expect(toolOutputSentBackToModel(model)).toMatchObject({
-      type: "json",
-      value: {
-        noMatch: false,
-        slots: expect.arrayContaining([expect.objectContaining({ slotId: openSlotId })]),
-      },
-    });
-    expect(reply.bookingIntent).toBeNull();
-    expect(reply.leadRequest).toBeNull();
-  });
-
   it("returns a Lead Request through request_contact", async () => {
     const reply = await completedReply({
       ...input,
@@ -527,12 +512,7 @@ describe("the assistant's streamed reply", () => {
       }),
     );
     const call = model.doStreamCalls[0]!;
-    expect(call.tools?.map((tool) => tool.name)).toEqual([
-      "list_trial_offerings",
-      "list_trial_occurrences",
-      "prepare_booking",
-      "request_contact",
-    ]);
+    expect(call.tools?.map((tool) => tool.name)).toEqual(["prepare_booking", "request_contact"]);
     const historyNames = call.prompt.flatMap((message) =>
       message.role === "tool"
         ? message.content.map((part) => (part.type === "tool-result" ? part.toolName : null))
@@ -541,24 +521,13 @@ describe("the assistant's streamed reply", () => {
     expect(historyNames).toEqual(["list_trial_slots", "capture_lead"]);
   });
 
-  const kidsBjjListing = {
-    id: kidsBjj.id,
-    name: "Kids BJJ",
-    description: null,
-    minimumAge: 5,
-    maximumAge: 12,
-    attire: null,
-    expectations: null,
-  };
+  const contactForSam = toolCallStep("request_contact", { participantName: "Sam" });
 
   it("calls back once with the final reply and complete status when the response is read to the end", async () => {
     const finishes: ReplyFinish[] = [];
     const response = await streamedReply({
       ...input,
-      model: streamingModel([
-        toolCallStep("list_trial_offerings", {}),
-        textStep("We offer Kids BJJ."),
-      ]),
+      model: streamingModel([contactForSam, textStep("We offer Kids BJJ.")]),
       onFinish: (finish) => {
         finishes.push(finish);
       },
@@ -574,9 +543,15 @@ describe("the assistant's streamed reply", () => {
     expect(reply.parts).toEqual([
       { type: "step-start" },
       expect.objectContaining({
-        type: "tool-list_trial_offerings",
+        type: "tool-request_contact",
         state: "output-available",
-        output: { offerings: [kidsBjjListing], noMatch: false },
+        output: {
+          ok: true,
+          participantName: "Sam",
+          participantAge: null,
+          offeringId: null,
+          statedNeed: null,
+        },
       }),
       { type: "step-start" },
       expect.objectContaining({
@@ -591,10 +566,9 @@ describe("the assistant's streamed reply", () => {
     const finishes: ReplyFinish[] = [];
     const response = await streamedReply({
       ...input,
-      model: streamingModel(
-        [toolCallStep("list_trial_offerings", {}), textStep("We offer Kids BJJ.")],
-        { modelId: "anthropic/claude-sonnet-4.6" },
-      ),
+      model: streamingModel([contactForSam, textStep("We offer Kids BJJ.")], {
+        modelId: "anthropic/claude-sonnet-4.6",
+      }),
       onFinish: (finish) => {
         finishes.push(finish);
       },
@@ -615,13 +589,9 @@ describe("the assistant's streamed reply", () => {
     const firstFinish = Promise.withResolvers<void>();
     const response = await streamedReply({
       ...input,
-      model: streamingModel(
-        [
-          toolCallStep("list_trial_offerings", {}),
-          textStep("We offer Kids BJJ on Wednesdays at 6 PM."),
-        ],
-        { chunkDelayInMs: 5 },
-      ),
+      model: streamingModel([contactForSam, textStep("We offer Kids BJJ on Wednesdays at 6 PM.")], {
+        chunkDelayInMs: 5,
+      }),
       onFinish: (finish) => {
         finishes.push(finish);
         firstFinish.resolve();
@@ -690,10 +660,7 @@ describe("the assistant's streamed reply", () => {
       let finishCalls = 0;
       const response = await streamedReply({
         ...input,
-        model: streamingModel([
-          toolCallStep("list_trial_offerings", {}),
-          textStep("We offer Kids BJJ."),
-        ]),
+        model: streamingModel([contactForSam, textStep("We offer Kids BJJ.")]),
         onFinish: () => {
           finishCalls += 1;
           throw new Error("Database unavailable");

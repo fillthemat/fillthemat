@@ -14,6 +14,7 @@ import {
 } from "ai";
 import { MAX_AGENT_STEPS } from "@/lib/security/request-limits";
 import type { AssistantContext } from "./context";
+import { catalogInstructions } from "./catalog-instructions";
 import { assistantInstructions } from "./instructions";
 import { defaultLanguageModel } from "./language-model";
 import { platformInstructionsHash } from "./provenance";
@@ -50,7 +51,7 @@ async function createAssistant({
     model,
     // The builder reads only its own fields, so the rest of a School row
     // never reaches the instructions.
-    instructions: assistantInstructions({ ...school, faqs: catalog.faqs }),
+    instructions: `${assistantInstructions({ ...school, faqs: catalog.faqs })}\n\n${catalogInstructions({ school, catalog, now })}`,
     stopWhen: isStepCount(MAX_AGENT_STEPS),
     providerOptions: {
       gateway: {

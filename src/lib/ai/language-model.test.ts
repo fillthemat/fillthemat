@@ -1,6 +1,5 @@
-import { isStepCount, streamText, tool } from "ai";
+import { streamText } from "ai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { z } from "zod";
 import { GATEWAY_TOKEN_ENV_VARS } from "./gateway-token";
 import { defaultLanguageModel } from "./language-model";
 
@@ -39,16 +38,8 @@ describe("the assistant's default language model", () => {
   it("is a scripted local model outside production without a Gateway token that also streams its reply", async () => {
     const result = streamText({
       model: defaultLanguageModel(),
-      tools: {
-        list_trial_offerings: tool({
-          inputSchema: z.object({}),
-          execute: async () => ({
-            offerings: [{ name: "Kids BJJ" }, { name: "Adult Muay Thai" }],
-            noMatch: false,
-          }),
-        }),
-      },
-      stopWhen: isStepCount(2),
+      system:
+        "Rules.\n\n<trial_catalog>\n- offering_id: 1\n  name: Kids BJJ\n- offering_id: 2\n  name: Adult Muay Thai\n</trial_catalog>",
       prompt: "What can I try?",
     });
 
