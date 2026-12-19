@@ -44,6 +44,9 @@ A participant's reservation for a specific trial class at a school.
 A participant, trial offering, and trial occurrence the assistant has proposed but the person has not yet confirmed. It becomes a booking only through the platform's confirmation.
 _Avoid_: Prepared booking, booking capture
 
+**Booking Confirmation Link**:
+A short-lived link a personal agent obtains for a trial offering and trial occurrence. It opens the school's page with them preselected; it becomes a booking only when the person confirms there.
+
 **Lead Request**:
 A request to be contacted that the assistant gathered from someone. It becomes a lead only after they consent.
 _Avoid_: Lead capture

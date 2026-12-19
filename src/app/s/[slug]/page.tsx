@@ -5,7 +5,10 @@ import { BookingChat } from "@/components/booking-chat";
 import { LogoMark } from "@/components/brand/logo";
 import { LandingSession } from "@/components/landing-session";
 import { brandStyle } from "@/lib/brand-color";
+import { resolveLinkedTrial } from "@/lib/personal-agents/booking-link";
+import { jsonLdScript, schoolStructuredData } from "@/lib/personal-agents/structured-data";
 import { getSchoolForLandingAccess, loadSchoolCatalog } from "@/lib/schools/public";
+import { publicSchoolUrl } from "@/lib/site-url";
 import { plainBlocks } from "@/lib/text/plain-blocks";
 
 function ageLabel(min: number | null, max: number | null): string | null {
@@ -25,10 +28,10 @@ export default async function PublicSchoolPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ preview?: string; class?: string }>;
+  searchParams: Promise<{ preview?: string; class?: string; slot?: string; link?: string }>;
 }) {
   const { slug } = await params;
-  const { preview, class: chosenClass } = await searchParams;
+  const { preview, class: chosenClass, slot, link } = await searchParams;
   const isPreview = preview === "1";
   const school = await getSchoolForLandingAccess(slug, { preview: isPreview });
   if (!school) notFound();
@@ -41,6 +44,14 @@ export default async function PublicSchoolPage({
   const initialOfferingId = offerings.some((offering) => offering.id === chosenClass)
     ? chosenClass
     : undefined;
+  // A booking confirmation link from a personal agent preselects its trial
+  // time; the family still enters their details and confirms through Book Trial.
+  const linkedTrial = resolveLinkedTrial({
+    slug: school.slug,
+    timezone: school.timezone,
+    catalog,
+    params: { class: chosenClass, slot, link },
+  });
   // Class cards link back here with ?class=; keep preview mode on those links.
   const bookHref = (offeringId: string) =>
     `?${new URLSearchParams({ ...(isPreview ? { preview: "1" } : {}), class: offeringId })}#book`;
@@ -78,6 +89,17 @@ export default async function PublicSchoolPage({
   return (
     <div style={brandStyle(school.primaryColor)} className="flex min-h-full flex-col">
       <LandingSession slug={school.slug} preview={isPreview || !published} />
+      {published ? (
+        <script
+          type="application/ld+json"
+          // Escaped by jsonLdScript: school text cannot close the script.
+          dangerouslySetInnerHTML={{
+            __html: jsonLdScript(
+              schoolStructuredData(school, catalog, publicSchoolUrl(school.slug)),
+            ),
+          }}
+        />
+      ) : null}
       <div
         aria-hidden="true"
         className="absolute inset-x-0 top-0 -z-10 h-[28rem] bg-[radial-gradient(ellipse_at_top,var(--brand-soft),transparent_70%)]"
@@ -95,6 +117,7 @@ export default async function PublicSchoolPage({
             welcomeMessage={school.welcomeMessage}
             preview={isPreview || !published}
             initialOfferingId={initialOfferingId}
+            linkedTrial={linkedTrial}
           />
         </div>
 

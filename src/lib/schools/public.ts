@@ -25,8 +25,12 @@ export type LandingSchool = {
   primaryColor: string | null;
 };
 
-async function findSchool(slug: string, preview: boolean): Promise<LandingSchool | null> {
-  const supabase = await createClient();
+async function findSchool(
+  slug: string,
+  preview: boolean,
+  options?: { anonymous?: boolean },
+): Promise<LandingSchool | null> {
+  const supabase = await createClient(options);
   let query = supabase.from("schools").select("*, school_profiles!inner(*)").eq("slug", slug);
   if (!preview) query = query.not("approved_at", "is", null).not("published_at", "is", null);
   const { data, error } = await query.maybeSingle();
@@ -64,8 +68,12 @@ export async function getSchoolForLandingAccess(slug: string, options?: { previe
   return findSchool(slug, options?.preview === true);
 }
 
-export async function getPublicSchoolBySlug(slug: string) {
-  return findSchool(slug, false);
+/**
+ * Pass `anonymous` for callers that must see exactly what a signed-out visitor
+ * sees, such as the public API for personal agents, whatever cookies arrive.
+ */
+export async function getPublicSchoolBySlug(slug: string, options?: { anonymous?: boolean }) {
+  return findSchool(slug, false, options);
 }
 
 export type BookingAccess = { school: LandingSchool; previewOwnerId: string | null };
