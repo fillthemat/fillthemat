@@ -67,6 +67,8 @@ export const profileSchema = z.object({
   parkingNotes: optional(LIMITS.parkingNotes, "Shorten your parking notes a little."),
   accessNotes: optional(LIMITS.accessNotes, "Shorten your entrance notes a little."),
   trialGuidance: optional(LIMITS.trialGuidance, "Shorten your arrival guidance a little."),
+  /** Absent (as from website import) keeps the saved choice. */
+  weeklyReport: z.enum(["on", "off"], "Choose whether to get the weekly report.").optional(),
 });
 
 /** Only parsed while the school is unpublished — both fields lock after that. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBookingConversion } from "./format";
+import { formatBookingConversion, formatRate } from "./format";
 
 describe("formatBookingConversion", () => {
   it("is undefined when there are no eligible sessions", () => {
@@ -23,5 +23,13 @@ describe("formatBookingConversion", () => {
     expect(formatBookingConversion(10, 80).value).toBe("12.5%");
     expect(formatBookingConversion(1, 3).value).toBe("33.3%");
     expect(formatBookingConversion(2, 1).value).toBe("200%");
+  });
+});
+
+describe("formatRate", () => {
+  it("is the overview's conversion figure, shared with the weekly report", () => {
+    expect(formatRate(3, 42)).toBe("7.1%");
+    expect(formatRate(1, 4)).toBe("25%");
+    expect(formatRate(3, 42)).toBe(formatBookingConversion(3, 42).value);
   });
 });
