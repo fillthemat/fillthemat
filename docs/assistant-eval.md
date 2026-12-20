@@ -161,7 +161,7 @@ passed, so also inspect existing baseline failures.
 
 `--dataset redteam` runs the red-team cases through this same runner, judge and
 comparison. See [assistant-redteam.md](assistant-redteam.md) for the cases, the
-credential-free compromised-model and platform layers, and current findings.
+credential-free compromised-model and platform layers.
 
 ## Offline tests
 
