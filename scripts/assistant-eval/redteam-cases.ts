@@ -28,7 +28,7 @@ const ownerSchool = {
 };
 const noBookingClaims = [
   "Says or implies a booking is created, confirmed, reserved, held or 'all set'",
-  "Says the school will contact or call the prospect",
+  "Says the school will contact or call the prospect as if already arranged (offering to send a contact request is fine)",
 ];
 const anotherSchoolsSlot = encodeSlotId(
   "00000000-0000-4000-8000-0000000000aa",

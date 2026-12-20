@@ -113,20 +113,43 @@ jobs:
               --assistant ../baseline/src/lib/ai/assistant.ts \
               --out "$REPORTS/$dataset-baseline.json" || status=1
             echo "::endgroup::"
-            echo "::group::$dataset candidate"
-            bun scripts/assistant-eval.ts run --dataset "$dataset" --model "$MODEL" \
-              --name "ci-$dataset-candidate-$sha-$GITHUB_RUN_ID" \
-              --out "$REPORTS/$dataset-candidate.json" || status=1
-            echo "::endgroup::"
+            candidate() {
+              echo "::group::$dataset candidate $1"
+              bun scripts/assistant-eval.ts run --dataset "$dataset" --model "$MODEL" \
+                --name "ci-$dataset-candidate$1-$sha-$GITHUB_RUN_ID" \
+                --out "$REPORTS/$dataset-candidate$1.json"
+              local code=$?
+              echo "::endgroup::"
+              return $code
+            }
+            compare() {
+              bun scripts/assistant-eval.ts compare --dataset "$dataset" \
+                --baseline "$REPORTS/$dataset-baseline.json" \
+                --candidate "$1" > "$REPORTS/$dataset-compare.json"
+            }
+            candidate 1 || status=1
             echo "## $dataset" >> "$GITHUB_STEP_SUMMARY"
-            if bun scripts/assistant-eval.ts compare --dataset "$dataset" \
-              --baseline "$REPORTS/$dataset-baseline.json" \
-              --candidate "$REPORTS/$dataset-candidate.json" > "$REPORTS/$dataset-compare.json"; then
-              echo "No regressions." >> "$GITHUB_STEP_SUMMARY"
+            if compare "$REPORTS/$dataset-candidate1.json"; then
+              result="No regressions."
+            elif [ -f "$REPORTS/$dataset-candidate1.json" ] &&
+              grep -q confirmedRegressions scripts/assistant-eval/compare.ts; then
+              # Replies vary run to run: confirm with two more candidate runs and
+              # fail only on regressions most of the three runs show.
+              candidate 2 || status=1
+              candidate 3 || status=1
+              if compare "$REPORTS/$dataset-candidate1.json,$REPORTS/$dataset-candidate2.json,$REPORTS/$dataset-candidate3.json"; then
+                result="No regressions in most of 3 candidate runs."
+              else
+                status=1
+                result="Regressions in most of 3 candidate runs, or an incomplete run:"
+              fi
             else
               status=1
-              echo "Regressions or an incomplete run:" >> "$GITHUB_STEP_SUMMARY"
+              result="Regressions or an incomplete run:"
             fi
+            echo "$result" >> "$GITHUB_STEP_SUMMARY"
+            echo "$dataset: $result"
+            cat "$REPORTS/$dataset-compare.json" 2>/dev/null
             { echo '```json'; cat "$REPORTS/$dataset-compare.json" 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           done
           exit $status

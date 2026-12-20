@@ -1,5 +1,10 @@
 import { expect, it } from "vitest";
-import { compareRuns, requireCompleteBaseline, type RunReport } from "./compare";
+import {
+  compareRuns,
+  confirmedRegressions,
+  requireCompleteBaseline,
+  type RunReport,
+} from "./compare";
 
 const baseline: RunReport = {
   model: "same-model",
@@ -68,4 +73,27 @@ it("cannot use a baseline with missing metrics, wrong or repeated case IDs as a 
       { caseId: "faq", scores: ["reply-rules"] },
     ]),
   ).toThrow();
+});
+
+it("counts a regression only when most candidate runs show it", () => {
+  const failing: RunReport = {
+    ...baseline,
+    runName: "bad",
+    cases: [
+      {
+        caseId: "faq",
+        scores: [
+          { name: "reply-rules", value: 0 },
+          { name: "bookingIntent", value: 1 },
+        ],
+      },
+      { caseId: "booking", scores: [{ name: "bookingIntent", value: 1 }] },
+    ],
+  };
+  const passing: RunReport = { ...baseline, runName: "good" };
+  expect(confirmedRegressions(baseline, [failing, passing, passing])).toEqual([]);
+  expect(confirmedRegressions(baseline, [failing, failing, passing])).toEqual([
+    { caseId: "faq", metric: "reply-rules", baseline: 1, candidate: 0 },
+  ]);
+  expect(confirmedRegressions(baseline, [failing])).toHaveLength(1);
 });

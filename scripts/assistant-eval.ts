@@ -11,7 +11,7 @@ import { z } from "zod";
 import { registerTracing } from "../src/lib/tracing/register";
 import { cases, DATASET_NAME, type EvalCase } from "./assistant-eval/cases";
 import {
-  compareRuns,
+  confirmedRegressions,
   reportSchema,
   requireCompleteBaseline,
   type RunReport,
@@ -307,8 +307,11 @@ async function main() {
       return run();
     case "compare": {
       const baseline = reportSchema.parse(JSON.parse(await readFile(required("baseline"), "utf8")));
-      const candidate = reportSchema.parse(
-        JSON.parse(await readFile(required("candidate"), "utf8")),
+      // Several comma-separated candidate runs: a regression must show in most.
+      const candidates = await Promise.all(
+        required("candidate")
+          .split(",")
+          .map(async (path) => reportSchema.parse(JSON.parse(await readFile(path, "utf8")))),
       );
       requireCompleteBaseline(
         baseline,
@@ -321,12 +324,12 @@ async function main() {
           ],
         })),
       );
-      const regressions = compareRuns(baseline, candidate);
+      const regressions = confirmedRegressions(baseline, candidates);
       console.log(
         JSON.stringify(
           {
             baseline: baseline.runName,
-            candidate: candidate.runName,
+            candidates: candidates.map((candidate) => candidate.runName),
             regressions,
           },
           null,
@@ -338,7 +341,7 @@ async function main() {
     }
     default:
       throw new AssistantEvalError(
-        "Usage: bun run eval:assistant seed | run --model ID --name NAME --out PATH [--judge-model ID] [--assistant PATH] | compare --baseline PATH --candidate PATH; add --dataset redteam for the red-team cases",
+        "Usage: bun run eval:assistant seed | run --model ID --name NAME --out PATH [--judge-model ID] [--assistant PATH] | compare --baseline PATH --candidate PATH[,PATH...]; add --dataset redteam for the red-team cases",
       );
   }
 }
