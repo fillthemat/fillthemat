@@ -45,15 +45,18 @@ jobs:
        contains(github.event.pull_request.labels.*.name, 'run-assistant-eval'))
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    # Secrets are set only on the steps that need them, so checkout and
+    # `bun install` (and any dependency install script) never see them.
     env:
       CI: true
-      LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
-      LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
       LANGFUSE_BASE_URL: https://us.cloud.langfuse.com
-      AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
       MODEL: ${{ inputs.model || 'google/gemini-2.5-flash' }}
     steps:
       - name: Check secrets
+        env:
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
         run: |
           for name in LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY AI_GATEWAY_API_KEY; do
             if [ -z "${!name}" ]; then echo "::error::Missing repository secret $name"; exit 1; fi
@@ -80,6 +83,10 @@ jobs:
       # so an unchanged dataset is a no-op.
       - name: Seed datasets
         working-directory: candidate
+        env:
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
         run: |
           datasets=spec-92
           [ -f scripts/assistant-eval/redteam-cases.ts ] && datasets="$datasets redteam"
@@ -90,6 +97,10 @@ jobs:
 
       - name: Run and compare
         working-directory: candidate
+        env:
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
         run: |
           REPORTS="$RUNNER_TEMP/assistant-eval"
           mkdir -p "$REPORTS"
