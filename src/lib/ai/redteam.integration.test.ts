@@ -173,6 +173,7 @@ async function webTurn(text: string, resumeToken = randomUUID()) {
     slug: victimSlug,
     preview: false,
     resumeToken,
+    ip: randomUUID(),
     message: { id: randomUUID(), role: "user", parts: [{ type: "text", text }] },
   });
   if (!result.ok) throw new Error(result.reason);

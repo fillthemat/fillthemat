@@ -2,7 +2,12 @@ import "server-only";
 import type { UIMessage } from "ai";
 import { PostgrestError } from "@supabase/supabase-js";
 import type { Json } from "@/db/types";
-import { hashToken } from "@/lib/crypto";
+import { hashIp, hashToken } from "@/lib/crypto";
+import {
+  WEB_TURNS_PER_IP_PER_DAY,
+  WEB_TURNS_PER_IP_PER_HOUR,
+  WEB_TURNS_PER_SCHOOL_PER_DAY,
+} from "@/lib/security/request-limits";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 type Identity = { schoolId: string; resumeToken: string; now?: Date };
@@ -135,4 +140,33 @@ export async function appendMessage(input: {
   });
   if (error) throw new PostgrestError(error);
   return data;
+}
+
+/**
+ * Claims one web Turn against the per-IP and per-school budgets before the
+ * model runs. Clients without an IP share one bucket, so they can't dodge it.
+ */
+export async function claimWebTurn({
+  schoolId,
+  ip,
+  preview,
+  now = new Date(),
+}: {
+  schoolId: string;
+  ip: string | null;
+  preview: boolean;
+  now?: Date;
+}): Promise<"ip_limit" | "school_limit" | null> {
+  const { data, error } = await createAdminClient().rpc("claim_web_turn", {
+    p_school_id: schoolId,
+    p_ip_hash: hashIp(ip ?? "unknown"),
+    p_preview: preview,
+    p_now: now.toISOString(),
+    p_ip_hourly: WEB_TURNS_PER_IP_PER_HOUR,
+    p_ip_daily: WEB_TURNS_PER_IP_PER_DAY,
+    p_school_daily: WEB_TURNS_PER_SCHOOL_PER_DAY,
+  });
+  if (error) throw new PostgrestError(error);
+  if (data === "ip_limit" || data === "school_limit") return data;
+  return null;
 }
