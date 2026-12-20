@@ -39,6 +39,7 @@ function startMessage(resumeToken: string, id: string, text: string) {
     slug,
     preview: false,
     resumeToken,
+    ip: randomUUID(),
     message: { id, role: "user", parts: [{ type: "text", text }] },
   });
 }
@@ -538,6 +539,7 @@ describe("a rejected web chat message", () => {
     expect(await loadWebTranscript(input)).toEqual({ ok: true, messages: [] });
     const result = await startWebTurn({
       ...input,
+      ip: randomUUID(),
       message: {
         id: "question-2",
         role: "user",
@@ -564,6 +566,7 @@ describe("a rejected web chat message", () => {
     expect(
       await startWebTurn({
         ...input,
+        ip: randomUUID(),
         message: {
           id: "question-1",
           role: "user",

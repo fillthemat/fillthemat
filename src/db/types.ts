@@ -1065,6 +1065,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      web_turn_claims: {
+        Row: {
+          created_at: string;
+          id: number;
+          ip_hash: string;
+          preview: boolean;
+          school_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at: string;
+          id?: never;
+          ip_hash: string;
+          preview: boolean;
+          school_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          ip_hash?: string;
+          preview?: boolean;
+          school_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "web_turn_claims_school_id_fk";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       whatsapp_booking_intents: {
         Row: {
           conversation_id: string;
@@ -1509,6 +1542,18 @@ export type Database = {
           isOneToOne: false;
           isSetofReturn: true;
         };
+      };
+      claim_web_turn: {
+        Args: {
+          p_ip_daily: number;
+          p_ip_hash: string;
+          p_ip_hourly: number;
+          p_now: string;
+          p_preview: boolean;
+          p_school_daily: number;
+          p_school_id: string;
+        };
+        Returns: string;
       };
       claim_whatsapp_deliveries: {
         Args: {

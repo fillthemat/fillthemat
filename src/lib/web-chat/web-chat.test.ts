@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => {
     find: vi.fn(),
     resolve: vi.fn(),
     claim: vi.fn(),
+    budget: vi.fn(),
     transcript: vi.fn(),
     limit: vi.fn(),
     append: vi.fn(),
@@ -38,6 +39,7 @@ vi.mock("./conversation-store", () => ({
   findConversation: mocks.find,
   findOrCreateConversation: mocks.resolve,
   claimGeneration: mocks.claim,
+  claimWebTurn: mocks.budget,
   loadTranscript: mocks.transcript,
   endConversationAtMessageLimit: mocks.limit,
   appendMessage: mocks.append,
@@ -60,6 +62,7 @@ beforeEach(() => {
   mocks.claim.mockResolvedValue({ generation: "generation", release: mocks.release });
   mocks.transcript.mockResolvedValue([]);
   mocks.limit.mockResolvedValue(false);
+  mocks.budget.mockResolvedValue(null);
   mocks.validate.mockImplementation(async ({ messages }) => messages);
   mocks.single.mockResolvedValue({
     data: { agent_instructions: "Private instructions" },
@@ -103,6 +106,26 @@ it("refuses duplicates and message limits without starting a reply and releases 
   expect(mocks.release).toHaveBeenCalledTimes(2);
   expect(mocks.append).not.toHaveBeenCalled();
   expect(mocks.reply).not.toHaveBeenCalled();
+});
+
+it("refuses a Turn over the spend budget before saving or calling the model", async () => {
+  mocks.budget.mockResolvedValueOnce("ip_limit");
+  expect(await startWebTurn({ ...input, ip: "203.0.113.9" })).toEqual({
+    ok: false,
+    reason: "busy",
+  });
+  expect(mocks.budget).toHaveBeenCalledWith(
+    expect.objectContaining({ schoolId: "school-id", ip: "203.0.113.9", preview: false }),
+  );
+  expect(mocks.release).toHaveBeenCalledTimes(1);
+  expect(mocks.append).not.toHaveBeenCalled();
+  expect(mocks.reply).not.toHaveBeenCalled();
+});
+
+it("does not spend budget on refused duplicates", async () => {
+  mocks.transcript.mockResolvedValueOnce([message]);
+  await startWebTurn(input);
+  expect(mocks.budget).not.toHaveBeenCalled();
 });
 
 it("loads private instructions on the server and hands its generation fence to reply persistence", async () => {

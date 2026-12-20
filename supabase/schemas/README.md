@@ -313,3 +313,13 @@ Supabase's GitHub integration, which applies migrations on every merge to `main`
 3. Confirm `supabase migration list --remote` agrees with the new files and
    `supabase db push --remote --dry-run` has nothing to apply. Re-enable the
    integration's production deploys only once the squash is on `main`.
+
+## Web chat spend budget
+
+Web chat is unauthenticated, and each new resume token starts a conversation,
+so `/api/chat` claims every Turn in `web_turn_claims` before the model runs.
+`claim_web_turn` (service role only) refuses a Turn once the client IP has used
+its hourly or daily Turns across all schools, or the school has used its daily
+Turns. Owner preview counts toward the IP limits only. Limits are passed in from
+`src/lib/security/request-limits.ts`; rows older than a day are pruned on claim.
+Advisory locks per IP, then per school, keep concurrent claims from overshooting.
