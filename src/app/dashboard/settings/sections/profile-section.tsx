@@ -19,6 +19,7 @@ export type ProfileValues = {
   parkingNotes: string;
   accessNotes: string;
   trialGuidance: string;
+  weeklyReport: string;
 };
 
 export function ProfileSection({
@@ -108,6 +109,16 @@ export function ProfileSection({
           control={control}
           helper="Booking and lead alerts. Internal only — never shared with families."
           placeholder="owner@example.com…"
+        />
+        <SelectField
+          label="Weekly report"
+          name="weeklyReport"
+          control={control}
+          helper="A short Monday email to your notification address: last week's visits, chats, leads and bookings, and one thing to fix."
+          options={[
+            { value: "on", label: "Email me every Monday" },
+            { value: "off", label: "Don't send it" },
+          ]}
         />
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField

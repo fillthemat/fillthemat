@@ -32,7 +32,10 @@ BEGIN
     WHERE school_id = p_school_id AND owner_user_id = (SELECT auth.uid()) FOR UPDATE;
     IF NOT FOUND THEN RAISE EXCEPTION 'school_not_found' USING ERRCODE = '42501'; END IF;
     UPDATE public.schools SET slug = p_slug, timezone = p_timezone WHERE id = p_school_id;
-    UPDATE public.school_settings SET notification_email = p_profile->>'notification_email'
+    UPDATE public.school_settings SET notification_email = p_profile->>'notification_email',
+        weekly_report_enabled = coalesce(
+            (p_profile->>'weekly_report_enabled')::boolean, weekly_report_enabled
+        )
     WHERE school_id = p_school_id;
     INSERT INTO public.school_profiles (
         school_id, name, phone, website, address, city, country,

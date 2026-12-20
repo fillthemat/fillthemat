@@ -114,6 +114,17 @@ per booking, 36-hour minimum booking lead and 24-hour reminder window. Maintenan
 uses this SQL function as the only definition of the reminder rule (no TS copy),
 records its run in public.cron_runs and calls `end_inactive_conversations` on public.
 
+`enqueue_weekly_owner_reports` (`functions/weekly-reports.sql`) is the weekly owner
+report, also run by maintenance and counted in `cron_runs.weekly_report_count`. For
+each approved, published school whose owner has `weekly_report_enabled` and a
+non-blank notification address, it freezes last week's counts (Monday to Monday in
+the school's time zone) and the week before into `email_deliveries.payload`, keyed
+`weekly-owner-report/<school>/<week start>`, so retries render the same email and
+replays are no-ops. Funnel counts come from `school_funnel_metrics`, the same
+function `get_overview_metrics` uses, so the email and dashboard agree, including
+the preview exclusions. Missed runs catch up until Thursday, local time. The focus
+rules and copy are deterministic TypeScript (`src/lib/email/weekly-report.ts`).
+
 Lead Request uses the service-only `create_lead` invoker function for contact
 upsert, school-scoped landing-session attachment, lead, owner email and funnel event.
 It requires a published, approved school. Web submissions reuse a token-hashed

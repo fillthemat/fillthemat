@@ -11,6 +11,14 @@ export async function createDueReminderDeliveries(now = new Date()) {
   return data ?? 0;
 }
 
+/** Queues last week's owner reports; replays and opted-out schools queue nothing. */
+export async function createDueWeeklyReports(now = new Date()) {
+  const { data } = await createAdminClient()
+    .rpc("enqueue_weekly_owner_reports", { p_now: now.toISOString() })
+    .throwOnError();
+  return data ?? 0;
+}
+
 export async function runMaintenance(overrides: Partial<EmailSendDependencies> = {}) {
   const dependencies = emailSendDependencies(overrides);
   const client = createAdminClient();
@@ -23,6 +31,7 @@ export async function runMaintenance(overrides: Partial<EmailSendDependencies> =
   if (!run) throw new Error("failed to create cron run");
   try {
     const reminderCount = await createDueReminderDeliveries(dependencies.now());
+    const weeklyReportCount = await createDueWeeklyReports(dependencies.now());
     const sends = await runEmailSendOnce(run.id, dependencies);
     const endedConversationCount = await endInactiveConversations(dependencies.now());
     const { data } = await client
@@ -30,6 +39,7 @@ export async function runMaintenance(overrides: Partial<EmailSendDependencies> =
       .update({
         finished_at: dependencies.now().toISOString(),
         reminder_count: reminderCount,
+        weekly_report_count: weeklyReportCount,
         sent_count: sends.sent,
         failed_count: sends.retrying + sends.dead,
         ended_conversation_count: endedConversationCount,
