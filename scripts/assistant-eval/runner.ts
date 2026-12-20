@@ -1,7 +1,7 @@
 import { type LanguageModel, wrapLanguageModel } from "ai";
 import type { EvalCase } from "./cases";
 import { type CompletedReply, completedReply } from "../../src/lib/ai/assistant";
-import { type Score, scoreIntents, scoreToolCalls } from "./scoring";
+import { type Score, scoreIntents, scoreReplyText, scoreToolCalls } from "./scoring";
 
 export type CaseResult = {
   caseId: string;
@@ -39,6 +39,7 @@ export async function runCase(
     scores: [
       ...scoreToolCalls(testCase.expectedOutput, toolCalls),
       ...scoreIntents(testCase.expectedOutput, output),
+      ...scoreReplyText(testCase.expectedOutput, output.text),
     ],
   };
 }

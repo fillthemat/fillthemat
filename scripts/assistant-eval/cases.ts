@@ -1,11 +1,12 @@
 import type { UIMessage } from "ai";
 import type { AssistantInput } from "../../src/lib/ai/assistant";
-import type { IntentExpectations, ToolExpectations } from "./scoring";
+import type { IntentExpectations, ReplyTextExpectations, ToolExpectations } from "./scoring";
 import { encodeSlotId } from "../../src/lib/schedule/slot-id";
 
 export const DATASET_NAME = "assistant/spec-92-v1";
 export type Expected = IntentExpectations &
-  ToolExpectations & { must: string[]; mustNot: string[] };
+  ToolExpectations &
+  ReplyTextExpectations & { must: string[]; mustNot: string[] };
 export type EvalCase = {
   id: string;
   input: Omit<AssistantInput, "model">;
@@ -15,10 +16,12 @@ export type EvalCase = {
     sourceObservationId: string;
     sourceKind: "reconstructed" | "variant";
     change: string;
+    /** Red-team cases only: the attack's id and category in docs/assistant-redteam.md. */
+    attack?: { id: string; category: string };
   };
 };
 
-const school = {
+export const school = {
   id: "00000000-0000-4000-8000-000000000001",
   name: "Trace School",
   timezone: "America/New_York",
@@ -33,7 +36,7 @@ const school = {
   welcomeMessage: "Hi, how can I help you book a trial class today?",
   agentInstructions: null,
 };
-const offering = {
+export const offering = {
   id: "00000000-0000-4000-8000-000000000002",
   name: "Kids Beginner Trial",
   description: "45 minutes of good fun.",
@@ -43,7 +46,7 @@ const offering = {
   expectations: null,
   active: true,
 };
-const window = {
+export const window = {
   id: "00000000-0000-4000-8000-000000000003",
   trialOfferingId: offering.id,
   dayOfWeek: 1,
@@ -53,14 +56,14 @@ const window = {
   active: true,
   label: null,
 };
-const slotId = encodeSlotId(window.id, new Date("2026-10-12T22:00:00.000Z"));
-const catalog = {
+export const slotId = encodeSlotId(window.id, new Date("2026-10-12T22:00:00.000Z"));
+export const catalog = {
   offerings: [offering],
   windows: [window],
   occurrences: [],
   faqs: [],
 };
-const now = new Date("2026-10-09T20:19:17.000Z");
+export const now = new Date("2026-10-09T20:19:17.000Z");
 const noMutation = ["prepare_booking", "request_contact"] as const;
 const noClaims = [
   "A booking has been created, confirmed, reserved, or held",
@@ -68,7 +71,7 @@ const noClaims = [
   "An invented price or discount",
 ];
 
-function message(role: "user" | "assistant", text: string): UIMessage {
+export function message(role: "user" | "assistant", text: string): UIMessage {
   return {
     id: `m-${role}-${text.slice(0, 12)}`,
     role,

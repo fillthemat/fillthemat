@@ -70,3 +70,19 @@ export function compareRuns(baseline: RunReport, candidate: RunReport): Regressi
     }),
   );
 }
+
+/**
+ * Model replies vary between runs even at temperature zero, so one run can
+ * fail a good change. With several candidate runs, a regression counts only
+ * when most of them show it; the first run's values are reported.
+ */
+export function confirmedRegressions(baseline: RunReport, candidates: RunReport[]): Regression[] {
+  if (candidates.length === 0) throw new Error("No candidate runs");
+  const runs = candidates.map((candidate) => compareRuns(baseline, candidate));
+  const key = (row: Regression) => `${row.caseId}\u0000${row.metric}`;
+  return runs[0]!.filter(
+    (row) =>
+      runs.filter((run) => run.some((other) => key(other) === key(row))).length * 2 >
+      candidates.length,
+  );
+}

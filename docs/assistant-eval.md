@@ -106,7 +106,7 @@ in the main checkout; preserve local-development env values per
 `run-assistant-eval` label to a pull request (it reruns on each push while the
 label stays), or start it from the Actions tab with a candidate and baseline ref.
 It seeds the candidate's datasets, runs the base and candidate assistants with
-the same model and judge, and fails on any regression. Reports stay on the
+the same model and judge, and fails on any regression. Replies vary between runs, so when the first candidate run regresses it runs the candidate twice more and fails only on regressions that most of the three runs show (`compare --candidate a.json,b.json,c.json`). Reports stay on the
 runner because this repository is public; the job summary shows only the
 comparison, and the experiments are in Langfuse. It needs the repository
 secrets `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `AI_GATEWAY_API_KEY`.
@@ -167,6 +167,12 @@ produce an incomplete report and a nonzero exit, never a passing baseline.
 Comparison needs the saved report from each run; it is offline and makes no
 model/API calls. A passing no-regression gate does not imply all baseline cases
 passed, so also inspect existing baseline failures.
+
+## Red team
+
+`--dataset redteam` runs the red-team cases through this same runner, judge and
+comparison. See [assistant-redteam.md](assistant-redteam.md) for the cases, the
+credential-free compromised-model and platform layers.
 
 ## Offline tests
 

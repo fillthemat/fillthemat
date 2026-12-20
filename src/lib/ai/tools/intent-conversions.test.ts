@@ -35,9 +35,12 @@ describe("Booking Intent conversion", () => {
 });
 
 describe("Lead Request conversion", () => {
-  it("returns no Lead Request when there is no result", () => {
-    expect(leadRequestFromResult(undefined)).toBeNull();
-  });
+  it.each([undefined, { ok: false as const, reason: "invalid" as const }])(
+    "returns no Lead Request for a missing or failed result: %j",
+    (result) => {
+      expect(leadRequestFromResult(result)).toBeNull();
+    },
+  );
 
   it("maps the participant, offering and stated need to a request for consent", () => {
     expect(
