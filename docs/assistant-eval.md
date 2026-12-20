@@ -100,6 +100,17 @@ When OIDC expires, refresh it with the existing `bunx vercel env pull` workflow
 in the main checkout; preserve local-development env values per
 `docs/local-development.md`. Never paste the token into a command or chat.
 
+## In CI
+
+`.github/workflows/assistant-eval.yml` runs this gate in GitHub Actions. Add the
+`run-assistant-eval` label to a pull request (it reruns on each push while the
+label stays), or start it from the Actions tab with a candidate and baseline ref.
+It seeds the candidate's datasets, runs the base and candidate assistants with
+the same model and judge, and fails on any regression. Reports stay on the
+runner because this repository is public; the job summary shows only the
+comparison, and the experiments are in Langfuse. It needs the repository
+secrets `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `AI_GATEWAY_API_KEY`.
+
 ## Compare old vs new
 
 Use `--assistant` to load **any checkout's `completedReply` export**. The runner

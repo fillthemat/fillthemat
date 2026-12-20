@@ -20,6 +20,11 @@ CREATE TABLE public.email_deliveries (
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     failure_reason text,
     terminal_cause text,
+    -- Report facts frozen at enqueue, so retries render the same email.
+    payload jsonb,
+    CONSTRAINT email_deliveries_weekly_report_payload CHECK (
+        kind::text <> 'owner_weekly_report' OR jsonb_typeof(payload) = 'object'
+    ),
     CONSTRAINT email_deliveries_booking_fk FOREIGN KEY (school_id, booking_id) REFERENCES public.bookings(school_id, id) ON DELETE CASCADE,
     CONSTRAINT email_deliveries_lead_fk FOREIGN KEY (school_id, lead_id) REFERENCES public.leads(school_id, id) ON DELETE CASCADE
 );

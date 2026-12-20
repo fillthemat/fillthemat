@@ -16,6 +16,7 @@ const internalFailureReasons = [
   "missing_lead",
   "missing_contact",
   "unknown_email_kind",
+  "invalid_report_payload",
   "booking_confirmation_stale",
   "worker_crashed",
   "attempts_exhausted",
@@ -61,6 +62,7 @@ function permanentFailure(failure: RetryFailure): boolean {
       "missing_lead",
       "missing_contact",
       "unknown_email_kind",
+      "invalid_report_payload",
     ].includes(failure.reason);
   }
   if (failure.kind === "email_error") {

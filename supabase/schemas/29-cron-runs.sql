@@ -7,7 +7,8 @@ CREATE TABLE public.cron_runs (
     failed_count integer DEFAULT 0 NOT NULL,
     result public.cron_result,
     error_summary text,
-    ended_conversation_count integer DEFAULT 0 NOT NULL
+    ended_conversation_count integer DEFAULT 0 NOT NULL,
+    weekly_report_count integer DEFAULT 0 NOT NULL
 );
 
 ALTER TABLE public.cron_runs ENABLE ROW LEVEL SECURITY;

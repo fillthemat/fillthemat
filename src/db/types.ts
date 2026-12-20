@@ -292,6 +292,7 @@ export type Database = {
           result: Database["public"]["Enums"]["cron_result"] | null;
           sent_count: number;
           started_at: string;
+          weekly_report_count: number;
         };
         ComputedFields: never;
         Insert: {
@@ -304,6 +305,7 @@ export type Database = {
           result?: Database["public"]["Enums"]["cron_result"] | null;
           sent_count?: number;
           started_at?: string;
+          weekly_report_count?: number;
         };
         Update: {
           ended_conversation_count?: number;
@@ -315,6 +317,7 @@ export type Database = {
           result?: Database["public"]["Enums"]["cron_result"] | null;
           sent_count?: number;
           started_at?: string;
+          weekly_report_count?: number;
         };
         Relationships: [];
       };
@@ -331,6 +334,7 @@ export type Database = {
           last_error: string | null;
           lead_id: string | null;
           next_attempt_at: string;
+          payload: Json | null;
           provider_id: string | null;
           provider_idempotency_key: string;
           recipient: string;
@@ -353,6 +357,7 @@ export type Database = {
           last_error?: string | null;
           lead_id?: string | null;
           next_attempt_at?: string;
+          payload?: Json | null;
           provider_id?: string | null;
           provider_idempotency_key: string;
           recipient: string;
@@ -374,6 +379,7 @@ export type Database = {
           last_error?: string | null;
           lead_id?: string | null;
           next_attempt_at?: string;
+          payload?: Json | null;
           provider_id?: string | null;
           provider_idempotency_key?: string;
           recipient?: string;
@@ -789,6 +795,7 @@ export type Database = {
           previewed_at: string | null;
           school_id: string;
           updated_at: string;
+          weekly_report_enabled: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -799,6 +806,7 @@ export type Database = {
           previewed_at?: string | null;
           school_id: string;
           updated_at?: string;
+          weekly_report_enabled?: boolean;
         };
         Update: {
           agent_instructions?: string | null;
@@ -808,6 +816,7 @@ export type Database = {
           previewed_at?: string | null;
           school_id?: string;
           updated_at?: string;
+          weekly_report_enabled?: boolean;
         };
         Relationships: [
           {
@@ -1484,6 +1493,7 @@ export type Database = {
           last_error: string | null;
           lead_id: string | null;
           next_attempt_at: string;
+          payload: Json | null;
           provider_id: string | null;
           provider_idempotency_key: string;
           recipient: string;
@@ -1719,6 +1729,7 @@ export type Database = {
         Returns: string;
       };
       enqueue_email_reminders: { Args: { p_now?: string }; Returns: number };
+      enqueue_weekly_owner_reports: { Args: { p_now?: string }; Returns: number };
       enqueue_whatsapp_delivery: {
         Args: {
           p_body?: string;
@@ -1803,6 +1814,7 @@ export type Database = {
           last_error: string | null;
           lead_id: string | null;
           next_attempt_at: string;
+          payload: Json | null;
           provider_id: string | null;
           provider_idempotency_key: string;
           recipient: string;
@@ -1892,6 +1904,22 @@ export type Database = {
         Args: { p_now: string; p_school_id: string; p_token_hash: string; p_wa_id_hash: string };
         Returns: string;
       };
+      school_funnel_metrics: {
+        Args: { p_from?: string; p_school_id: string; p_to?: string };
+        Returns: {
+          attended: number;
+          bookings: number;
+          cancelled: number;
+          converted_visits: number;
+          leads: number;
+          no_shows: number;
+          page_visits: number;
+          trial_classes: number;
+          unmarked: number;
+          web_chats: number;
+          whatsapp_chats: number;
+        }[];
+      };
       set_whatsapp_signup_state: {
         Args: { p_failure_code?: string; p_school_id: string; p_state: string };
         Returns: boolean;
@@ -1910,6 +1938,7 @@ export type Database = {
           last_error: string | null;
           lead_id: string | null;
           next_attempt_at: string;
+          payload: Json | null;
           provider_id: string | null;
           provider_idempotency_key: string;
           recipient: string;
@@ -2028,7 +2057,8 @@ export type Database = {
         | "owner_booking"
         | "owner_cancellation"
         | "owner_lead"
-        | "owner_whatsapp_confirmation_failed";
+        | "owner_whatsapp_confirmation_failed"
+        | "owner_weekly_report";
       email_state:
         "pending" | "claimed" | "sent" | "failed" | "delivered" | "bounced" | "complained" | "dead";
       message_completion: "complete" | "streaming" | "aborted" | "error";
@@ -2162,6 +2192,7 @@ export const Constants = {
         "owner_cancellation",
         "owner_lead",
         "owner_whatsapp_confirmation_failed",
+        "owner_weekly_report",
       ],
       email_state: [
         "pending",

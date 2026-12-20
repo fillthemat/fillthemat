@@ -6,6 +6,8 @@ CREATE TABLE public.school_settings (
     notification_email text DEFAULT '' NOT NULL,
     agent_instructions text,
     previewed_at timestamptz,
+    -- Owner opt-out for the weekly owner report email.
+    weekly_report_enabled boolean DEFAULT true NOT NULL,
     created_at timestamptz DEFAULT now() NOT NULL,
     updated_at timestamptz DEFAULT now() NOT NULL
 );
@@ -21,7 +23,7 @@ FOR EACH ROW EXECUTE FUNCTION public.delete_school_after_account();
 ALTER TABLE public.school_settings ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.school_settings FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE public.school_settings TO authenticated;
-GRANT UPDATE (notification_email, agent_instructions, previewed_at, updated_at)
+GRANT UPDATE (notification_email, agent_instructions, previewed_at, weekly_report_enabled, updated_at)
 ON TABLE public.school_settings TO authenticated;
 
 -- Only the platform assigns ownership and provider IDs. Owner updates cannot

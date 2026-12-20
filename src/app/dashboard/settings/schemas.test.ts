@@ -62,6 +62,14 @@ describe("profileSchema", () => {
     expect(fieldErrorsFrom(result.error).website).toMatch(/https/);
   });
 
+  it("keeps the weekly report choice optional for callers that do not edit it", () => {
+    expect(profileSchema.parse(VALID_PROFILE).weeklyReport).toBeUndefined();
+    expect(profileSchema.parse({ ...VALID_PROFILE, weeklyReport: "off" }).weeklyReport).toBe("off");
+    expect(profileSchema.safeParse({ ...VALID_PROFILE, weeklyReport: "maybe" }).success).toBe(
+      false,
+    );
+  });
+
   it("rejects an invalid country code", () => {
     const result = profileSchema.safeParse({
       ...VALID_PROFILE,

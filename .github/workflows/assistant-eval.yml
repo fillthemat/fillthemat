@@ -1,0 +1,132 @@
+name: Assistant eval
+
+# The spec #92 gate in the cloud (docs/assistant-eval.md). It runs the base
+# branch's assistant and the candidate's assistant through the same runner,
+# datasets and judge, then fails on any per-case regression.
+#
+# Start it by adding the `run-assistant-eval` label to a pull request (it reruns
+# on each push while the label stays), or from the Actions tab. It uses paid
+# model calls, so it never runs on its own. This repository is public: reports
+# stay on the runner, and the log shows only run ids, case ids and regressions.
+# Results live in Langfuse.
+#
+# Secrets: LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, AI_GATEWAY_API_KEY.
+
+on:
+  pull_request:
+    types: [labeled, synchronize]
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Branch, tag or commit to evaluate
+        required: true
+      baseline:
+        description: Branch, tag or commit to compare against
+        default: main
+      model:
+        description: Model for the assistant and the judge
+        default: google/gemini-2.5-flash
+
+# One run at a time: runs share the Gateway request quota.
+concurrency:
+  group: assistant-eval
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    name: Assistant eval gate
+    # Same-repository pull requests only, so secrets never reach fork code.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       contains(github.event.pull_request.labels.*.name, 'run-assistant-eval'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    # Secrets are set only on the steps that need them, so checkout and
+    # `bun install` (and any dependency install script) never see them.
+    env:
+      CI: true
+      LANGFUSE_BASE_URL: https://us.cloud.langfuse.com
+      MODEL: ${{ inputs.model || 'google/gemini-2.5-flash' }}
+    steps:
+      - name: Check secrets
+        env:
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+        run: |
+          for name in LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY AI_GATEWAY_API_KEY; do
+            if [ -z "${!name}" ]; then echo "::error::Missing repository secret $name"; exit 1; fi
+          done
+
+      - uses: actions/checkout@v7
+        with:
+          path: candidate
+          ref: ${{ inputs.candidate || github.ref }}
+      - uses: actions/checkout@v7
+        with:
+          path: baseline
+          ref: ${{ inputs.baseline || github.event.pull_request.base.sha }}
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: canary
+
+      - run: bun install --frozen-lockfile
+        working-directory: candidate
+      - run: bun install --frozen-lockfile
+        working-directory: baseline
+
+      # The candidate's cases are the datasets. Seeding upserts fixed item ids,
+      # so an unchanged dataset is a no-op.
+      - name: Seed datasets
+        working-directory: candidate
+        env:
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+        run: |
+          datasets=spec-92
+          [ -f scripts/assistant-eval/redteam-cases.ts ] && datasets="$datasets redteam"
+          echo "DATASETS=$datasets" >> "$GITHUB_ENV"
+          for dataset in $datasets; do
+            bun scripts/assistant-eval.ts seed --dataset "$dataset" > /dev/null
+          done
+
+      - name: Run and compare
+        working-directory: candidate
+        env:
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+        run: |
+          REPORTS="$RUNNER_TEMP/assistant-eval"
+          mkdir -p "$REPORTS"
+          sha=$(git rev-parse --short HEAD)
+          status=0
+          for dataset in $DATASETS; do
+            echo "::group::$dataset baseline"
+            bun scripts/assistant-eval.ts run --dataset "$dataset" --model "$MODEL" \
+              --name "ci-$dataset-baseline-$sha-$GITHUB_RUN_ID" \
+              --assistant ../baseline/src/lib/ai/assistant.ts \
+              --out "$REPORTS/$dataset-baseline.json" || status=1
+            echo "::endgroup::"
+            echo "::group::$dataset candidate"
+            bun scripts/assistant-eval.ts run --dataset "$dataset" --model "$MODEL" \
+              --name "ci-$dataset-candidate-$sha-$GITHUB_RUN_ID" \
+              --out "$REPORTS/$dataset-candidate.json" || status=1
+            echo "::endgroup::"
+            echo "## $dataset" >> "$GITHUB_STEP_SUMMARY"
+            if bun scripts/assistant-eval.ts compare --dataset "$dataset" \
+              --baseline "$REPORTS/$dataset-baseline.json" \
+              --candidate "$REPORTS/$dataset-candidate.json" > "$REPORTS/$dataset-compare.json"; then
+              echo "No regressions." >> "$GITHUB_STEP_SUMMARY"
+            else
+              status=1
+              echo "Regressions or an incomplete run:" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            { echo '```json'; cat "$REPORTS/$dataset-compare.json" 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit $status
