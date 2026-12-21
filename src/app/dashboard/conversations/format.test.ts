@@ -84,6 +84,53 @@ describe("transcriptItems", () => {
   });
 });
 
+describe("WhatsApp button taps", () => {
+  it("shows the button a family tapped instead of its raw id", () => {
+    expect(
+      transcriptItems([
+        {
+          id: "a",
+          role: "user",
+          parts: [{ type: "text", text: "confirm_booking:d7d08889-8268-4c37-9e78-ec48850521bc" }],
+          completion: "complete",
+        },
+        {
+          id: "b",
+          role: "user",
+          parts: [{ type: "text", text: "choose_another_time" }],
+          completion: "complete",
+        },
+      ]),
+    ).toEqual([
+      { kind: "message", key: "a:-1", speaker: "prospect", text: "Tapped “Confirm booking”" },
+      { kind: "message", key: "b:-1", speaker: "prospect", text: "Tapped “Choose another time”" },
+    ]);
+  });
+
+  it("leaves ordinary text that mentions a booking alone", () => {
+    expect(
+      transcriptItems([
+        {
+          id: "a",
+          role: "user",
+          parts: [{ type: "text", text: "can I confirm_booking later?" }],
+          completion: "complete",
+        },
+      ]),
+    ).toEqual([
+      { kind: "message", key: "a:-1", speaker: "prospect", text: "can I confirm_booking later?" },
+    ]);
+  });
+
+  it("previews a tap by its button label", () => {
+    expect(
+      messagePreview([
+        { type: "text", text: "confirm_booking:d7d08889-8268-4c37-9e78-ec48850521bc" },
+      ]),
+    ).toBe("Tapped “Confirm booking”");
+  });
+});
+
 describe("messagePreview", () => {
   it("joins text, collapses whitespace and truncates", () => {
     expect(messagePreview([{ type: "text", text: " Hi\n\nthere " }, { type: "tool-x" }])).toBe(
