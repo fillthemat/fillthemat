@@ -32,6 +32,18 @@ BEGIN
 END;
 $$;
 
+-- Owner inbox ordering: every saved message, on either channel, moves its
+-- conversation's last activity forward.
+CREATE FUNCTION public.touch_conversation_last_message() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $$
+BEGIN
+    UPDATE public.conversations
+    SET last_message_at = GREATEST(last_message_at, NEW.created_at)
+    WHERE id = NEW.conversation_id;
+    RETURN NULL;
+END;
+$$;
+
 -- Shared maintenance: retain transcripts, end inactive rows on both channels,
 -- never interrupt live generations, and expire short-lived pending choices.
 CREATE FUNCTION public.end_inactive_conversations(p_now timestamptz)
@@ -51,9 +63,11 @@ $$;
 REVOKE ALL ON FUNCTION public.resolve_whatsapp_conversation(uuid, text, text, timestamptz) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.expire_ended_conversation_intents() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.end_inactive_conversations(timestamptz) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.touch_conversation_last_message() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.resolve_whatsapp_conversation(uuid, text, text, timestamptz) TO service_role;
 GRANT EXECUTE ON FUNCTION public.expire_ended_conversation_intents() TO service_role;
 GRANT EXECUTE ON FUNCTION public.end_inactive_conversations(timestamptz) TO service_role;
+GRANT EXECUTE ON FUNCTION public.touch_conversation_last_message() TO service_role;
 
 CREATE FUNCTION public.resolve_web_conversation(p_school_id uuid, p_token_hash text, p_now timestamptz)
 RETURNS uuid
