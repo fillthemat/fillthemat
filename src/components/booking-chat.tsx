@@ -66,6 +66,7 @@ export function BookingChat({
   welcomeMessage,
   preview = false,
   initialOfferingId,
+  linkedTrial = null,
 }: {
   slug: string;
   schoolName: string;
@@ -75,9 +76,13 @@ export function BookingChat({
   preview?: boolean;
   /** Set when a family tapped Book on a class card: open booking with it chosen. */
   initialOfferingId?: string;
+  /** A trial time a booking confirmation link preselected, checked by the server. */
+  linkedTrial?: ProposedTrial | null;
 }) {
   const [resumeToken, setResumeToken] = useState<string | null>(null);
-  const [bookRequested, setBookRequested] = useState(Boolean(initialOfferingId));
+  const [bookRequested, setBookRequested] = useState(
+    Boolean(initialOfferingId) || linkedTrial !== null,
+  );
 
   useEffect(() => {
     setResumeToken(readConversationToken(slug));
@@ -122,7 +127,7 @@ export function BookingChat({
 
   const messageLimitReached = isRefusal(error, CHAT_ERRORS.messageLimit);
   const busy = isRefusal(error, CHAT_ERRORS.busy);
-  const proposedTrial = messageLimitReached ? null : lastProposedTrial(messages);
+  const proposedTrial = (messageLimitReached ? null : lastProposedTrial(messages)) ?? linkedTrial;
   const showBook = bookRequested || proposedTrial !== null;
 
   return (
