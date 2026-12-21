@@ -11,6 +11,7 @@ import {
   type LucideIcon,
   MessageCircle,
   MessageSquare,
+  MessagesSquare,
   Palette,
   School,
   Settings,
@@ -34,6 +35,12 @@ const LINKS: { href: string; label: string; icon: LucideIcon; match: "exact" | "
   { href: "/dashboard", label: "Overview", icon: House, match: "exact" },
   { href: "/dashboard/bookings", label: "Bookings", icon: CalendarCheck, match: "prefix" },
   { href: "/dashboard/leads", label: "Leads", icon: Inbox, match: "prefix" },
+  {
+    href: "/dashboard/conversations",
+    label: "Conversations",
+    icon: MessagesSquare,
+    match: "prefix",
+  },
   { href: "/dashboard/settings", label: "Settings", icon: Settings, match: "prefix" },
 ];
 
@@ -80,7 +87,7 @@ export function DashboardNav({ schoolName, email }: { schoolName: string; email:
           inSettings && "md:hidden",
         )}
       >
-        <ul className="grid grid-cols-4 gap-1 md:flex md:flex-col">
+        <ul className="grid grid-cols-5 gap-1 md:flex md:flex-col">
           {LINKS.map((link) => {
             const current = isActive(pathname, link.href, link.match);
             const Icon = link.icon;

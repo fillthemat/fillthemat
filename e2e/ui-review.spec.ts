@@ -31,6 +31,7 @@ const OWNER_PAGES = [
   { name: "overview", path: "/dashboard" },
   { name: "bookings", path: "/dashboard/bookings" },
   { name: "leads", path: "/dashboard/leads" },
+  { name: "conversations", path: "/dashboard/conversations" },
   // The seeded school is unpublished; owners see its public page in preview.
   { name: "school-page", path: "/s/openmat?preview=1" },
   ...SECTION_IDS.map((id) => ({ name: `settings-${id}`, path: sectionHref(id) })),

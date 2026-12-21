@@ -223,6 +223,7 @@ export type Database = {
           generating_at: string | null;
           id: string;
           landing_session_id: string | null;
+          last_message_at: string | null;
           resume_token_hash: string;
           school_id: string;
           updated_at: string;
@@ -238,6 +239,7 @@ export type Database = {
           generating_at?: string | null;
           id?: string;
           landing_session_id?: string | null;
+          last_message_at?: string | null;
           resume_token_hash: string;
           school_id: string;
           updated_at?: string;
@@ -252,6 +254,7 @@ export type Database = {
           generating_at?: string | null;
           id?: string;
           landing_session_id?: string | null;
+          last_message_at?: string | null;
           resume_token_hash?: string;
           school_id?: string;
           updated_at?: string;
