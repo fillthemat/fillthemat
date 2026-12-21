@@ -91,7 +91,7 @@ describe("WhatsApp button taps", () => {
         {
           id: "a",
           role: "user",
-          parts: [{ type: "text", text: "confirm_booking:d7d08889-8268-4c37-9e78-ec48850521bc" }],
+          parts: [{ type: "text", text: "confirm_booking:00000000-0000-4000-8000-000000000001" }],
           completion: "complete",
         },
         {
@@ -125,7 +125,7 @@ describe("WhatsApp button taps", () => {
   it("previews a tap by its button label", () => {
     expect(
       messagePreview([
-        { type: "text", text: "confirm_booking:d7d08889-8268-4c37-9e78-ec48850521bc" },
+        { type: "text", text: "confirm_booking:00000000-0000-4000-8000-000000000001" },
       ]),
     ).toBe("Tapped “Confirm booking”");
   });
