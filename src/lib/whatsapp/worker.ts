@@ -19,7 +19,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { exportEndedTurns, startTurnTrace, type TurnReply } from "@/lib/tracing/turn-trace";
 import type { InboundWhatsAppMessage } from "./parse";
 import { confirmWhatsAppBooking } from "./booking";
-import { isAffirmativeConfirmation, parseConfirmBookingButton } from "./confirmation";
+import {
+  isAffirmativeConfirmation,
+  parseConfirmBookingButton,
+  parseLeadConsentButton,
+} from "./confirmation";
 import {
   attemptWhatsAppDeliveriesNow,
   drainDueWhatsAppDeliveries,
@@ -41,6 +45,8 @@ import {
   startJobExecution,
   type WhatsAppJob,
 } from "./jobs";
+import { leadConsentBody } from "./lead-consent-text";
+import { answerWhatsAppLeadRequest, getPendingLeadRequestId } from "./lead-requests";
 import { loadWhatsAppSchool } from "./school";
 import { commitWhatsAppTurn, type PreparedEffect } from "./turn-store";
 
@@ -131,6 +137,46 @@ async function handleConfirmation(
   return { text: committed.reply_text, messageId: committed.reply_message_id ?? undefined };
 }
 
+async function attemptLeadEmail(leadId: string, runId: string) {
+  try {
+    await attemptPendingForLead(leadId);
+  } catch (error) {
+    // The durable email outbox has its own retry lifecycle. An immediate
+    // email-attempt failure must not fail this Turn after sending its reply.
+    console.error(
+      JSON.stringify({
+        event: "whatsapp_lead_email_attempt_failed",
+        leadId,
+        runId,
+        error: error instanceof Error ? error.message : error,
+      }),
+    );
+  }
+}
+
+/**
+ * Consent turn: the prospect answered a Lead Request's buttons. Only "Share my
+ * details" creates the lead and emails the owner; the model is not involved.
+ */
+async function handleLeadConsent(
+  ctx: InboundContext,
+  answer: { requestId: string; consent: boolean },
+  now: Date,
+): Promise<TurnReply> {
+  const committed = await answerWhatsAppLeadRequest({
+    ...ctx,
+    ...answer,
+    waId: ctx.message.waId,
+    phoneNumberId: ctx.message.phoneNumberId,
+    wamid: ctx.message.wamid,
+    now,
+  });
+  if (committed.already_committed) return replayedTurn(ctx);
+  await attemptWhatsAppDeliveriesNow(committed.delivery_ids, ctx.runId, ctx.dependencies);
+  if (committed.lead_id) await attemptLeadEmail(committed.lead_id, ctx.runId);
+  return { text: committed.reply_text, messageId: committed.reply_message_id ?? undefined };
+}
+
 function replayedTurn(ctx: InboundContext): TurnReply {
   console.info(
     JSON.stringify({
@@ -174,14 +220,14 @@ async function handleAssistantTurn(
         fallback: "I found a time that works. Use the buttons below to confirm.",
       }
     : leadRequest
-      ? {
-          kind: "lead_request" as const,
-          input: leadRequest,
-          fallback:
-            "Thanks — I've passed your details along and the school will contact you to find a time.",
-        }
+      ? { kind: "lead_request" as const, input: leadRequest, fallback: "" }
       : { kind: "plain_reply" as const, fallback: "" };
-  const replyText = reply.text || turn.fallback;
+  // A Lead Request is only proposed here: its reply always ends with the
+  // platform's consent question, sent with "Share my details" / "No thanks".
+  const replyText =
+    turn.kind === "lead_request"
+      ? leadConsentBody(reply.text, ctx.school.name)
+      : reply.text || turn.fallback;
 
   const effect: PreparedEffect =
     turn.kind === "booking_intent"
@@ -204,23 +250,6 @@ async function handleAssistantTurn(
   });
   if (committed.already_committed) return replayedTurn(ctx);
   await attemptWhatsAppDeliveriesNow(committed.delivery_ids, ctx.runId, ctx.dependencies);
-  const leadId = committed.lead_id;
-  if (leadId) {
-    try {
-      await attemptPendingForLead(leadId);
-    } catch (error) {
-      // The durable email outbox has its own retry lifecycle. An immediate
-      // email-attempt failure must not fail this Turn after sending its reply.
-      console.error(
-        JSON.stringify({
-          event: "whatsapp_lead_email_attempt_failed",
-          leadId,
-          runId: ctx.runId,
-          error: error instanceof Error ? error.message : error,
-        }),
-      );
-    }
-  }
   return { text: replyText, messageId: committed.reply_message_id ?? undefined, provenance };
 }
 
@@ -237,12 +266,17 @@ async function planReply(
   ctx: InboundContext,
   now: Date,
 ): Promise<(() => Promise<TurnReply>) | null> {
-  // Booking confirmations bypass the assistant's message limit.
+  // Booking confirmations and contact consent bypass the assistant's message limit.
   const buttonIntentId = parseConfirmBookingButton(ctx.inboundText);
   if (buttonIntentId) return () => handleConfirmation(ctx, buttonIntentId, now);
-  const pending = await getPendingBookingIntent(ctx.conversationId, now);
-  if (pending && isAffirmativeConfirmation(ctx.inboundText)) {
-    return () => handleConfirmation(ctx, pending.id, now);
+  const consentButton = parseLeadConsentButton(ctx.inboundText);
+  if (consentButton) return () => handleLeadConsent(ctx, consentButton, now);
+  if (isAffirmativeConfirmation(ctx.inboundText)) {
+    const pending = await getPendingBookingIntent(ctx.conversationId, now);
+    if (pending) return () => handleConfirmation(ctx, pending.id, now);
+    // A typed "yes" answers the consent question as the button would.
+    const requestId = await getPendingLeadRequestId(ctx.conversationId, now);
+    if (requestId) return () => handleLeadConsent(ctx, { requestId, consent: true }, now);
   }
 
   const history = await loadTranscript(ctx.schoolId, ctx.conversationId);
@@ -329,6 +363,7 @@ export async function processWhatsAppJob(
     // Explicit confirmation buttons retain their deterministic path at the cap.
     if (
       !parseConfirmBookingButton(message.text ?? "") &&
+      !parseLeadConsentButton(message.text ?? "") &&
       !(await findConversation({
         schoolId,
         identity,

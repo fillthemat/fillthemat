@@ -1,7 +1,9 @@
 -- Atomic Turn contract. The app prepares text/chunks and exactly one effect:
 -- reply, booking_intent, or lead_request.
 -- Check scope/control, save inbound, apply effect, save reply and enqueue.
--- Any exception rolls everything back, including create_lead's email/events.
+-- Any exception rolls everything back. A lead_request only proposes: the lead,
+-- owner email and events wait for the prospect's consent button
+-- (answer_whatsapp_lead_request).
 -- Duplicate inbound returns no writes; stale generation raises before writes.
 CREATE FUNCTION public.commit_whatsapp_turn(
     p_school_id uuid, p_conversation_id uuid, p_generation timestamptz,
@@ -9,13 +11,13 @@ CREATE FUNCTION public.commit_whatsapp_turn(
     p_inbound_text text, p_reply_id uuid, p_reply_message_id text,
     p_reply_text text, p_reply_chunks jsonb, p_effect jsonb, p_now timestamptz
 )
-RETURNS TABLE (already_committed boolean, reply_message_id uuid, lead_id uuid, delivery_ids uuid[])
+RETURNS TABLE (already_committed boolean, reply_message_id uuid, lead_request_id uuid, delivery_ids uuid[])
 LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $$
 DECLARE
     v_hash text := encode(sha256(convert_to('wa:' || p_wa_id, 'UTF8')), 'hex');
     v_kind text := p_effect->>'kind';
     v_intent_id uuid;
-    v_lead public.leads;
+    v_request_id uuid;
     v_delivery uuid;
     v_deliveries uuid[] := '{}';
     v_chunk text;
@@ -59,11 +61,14 @@ BEGIN
             p_effect->>'participantName', (p_effect->>'participantAge')::integer, p_now + interval '30 minutes')
         RETURNING id INTO v_intent_id;
     ELSIF v_kind = 'lead_request' THEN
-        v_lead := public.create_lead(p_school_id, p_effect->>'contactName', p_wa_id, 'whatsapp',
-            encode(sha256(convert_to('wa:whatsapp-landing:' || p_wa_id, 'UTF8')), 'hex'), NULL,
-            p_effect->>'participantName', (p_effect->>'participantAge')::integer,
-            (p_effect->>'trialOfferingId')::uuid, p_effect->>'statedNeed');
-        UPDATE public.conversations SET contact_id = coalesce(contact_id, v_lead.contact_id) WHERE id = p_conversation_id;
+        UPDATE public.whatsapp_lead_requests SET state = 'superseded'
+        WHERE conversation_id = p_conversation_id AND state = 'pending';
+        INSERT INTO public.whatsapp_lead_requests (school_id, conversation_id, contact_name,
+            participant_name, participant_age, trial_offering_id, stated_need, expires_at)
+        VALUES (p_school_id, p_conversation_id, p_effect->>'contactName', p_effect->>'participantName',
+            (p_effect->>'participantAge')::integer, (p_effect->>'trialOfferingId')::uuid,
+            p_effect->>'statedNeed', p_now + interval '30 minutes')
+        RETURNING id INTO v_request_id;
     END IF;
     reply_message_id := public.append_web_message(p_school_id, p_conversation_id, p_generation,
         p_reply_id, p_reply_message_id, 'assistant',
@@ -76,6 +81,15 @@ BEGIN
             p_buttons => jsonb_build_array(
                 jsonb_build_object('id', 'confirm_booking:' || v_intent_id, 'title', 'Confirm booking'),
                 jsonb_build_object('id', 'choose_another_time', 'title', 'Choose another time')),
+            p_window_expires_at => p_now + interval '24 hours', p_now => p_now);
+        IF v_delivery IS NOT NULL THEN v_deliveries := array_append(v_deliveries, v_delivery); END IF;
+    ELSIF v_kind = 'lead_request' THEN
+        v_delivery := public.enqueue_whatsapp_delivery(p_school_id, p_wa_id, p_phone_number_id,
+            'wa-consent/' || p_wamid,
+            p_body => p_reply_text,
+            p_buttons => jsonb_build_array(
+                jsonb_build_object('id', 'share_contact:' || v_request_id, 'title', 'Share my details'),
+                jsonb_build_object('id', 'decline_contact:' || v_request_id, 'title', 'No thanks')),
             p_window_expires_at => p_now + interval '24 hours', p_now => p_now);
         IF v_delivery IS NOT NULL THEN v_deliveries := array_append(v_deliveries, v_delivery); END IF;
     ELSE
@@ -94,7 +108,7 @@ BEGIN
             v_index := v_index + 1;
         END LOOP;
     END IF;
-    lead_id := v_lead.id;
+    lead_request_id := v_request_id;
     delivery_ids := v_deliveries;
     RETURN NEXT;
 END;
