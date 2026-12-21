@@ -12,6 +12,8 @@ CREATE TABLE public.conversations (
     wa_id_hash text,
     ended_at timestamp with time zone,
     end_reason public.conversation_end_reason,
+    -- Maintained by messages_touch_conversation; null until the first message.
+    last_message_at timestamp with time zone,
     CONSTRAINT conversations_school_id_id UNIQUE (school_id, id),
     CONSTRAINT conversations_landing_session_fk FOREIGN KEY (school_id, landing_session_id) REFERENCES public.landing_sessions(school_id, id) ON DELETE SET NULL (landing_session_id),
     CONSTRAINT conversations_contact_fk FOREIGN KEY (school_id, contact_id) REFERENCES public.contacts(school_id, id) ON DELETE SET NULL (contact_id)
@@ -20,6 +22,10 @@ CREATE TABLE public.conversations (
 -- Cover school-scoped foreign keys.
 CREATE INDEX conversations_school_contact_idx ON public.conversations (school_id, contact_id);
 CREATE INDEX conversations_school_landing_session_idx ON public.conversations (school_id, landing_session_id);
+
+-- Owner inbox: newest activity first, skipping conversations with no messages.
+CREATE INDEX conversations_school_last_message_idx ON public.conversations (school_id, last_message_at DESC)
+    WHERE last_message_at IS NOT NULL;
 
 CREATE UNIQUE INDEX conversations_resume_token_hash ON public.conversations USING btree (school_id, resume_token_hash) WHERE ended_at IS NULL;
 CREATE UNIQUE INDEX conversations_school_wa_id_hash ON public.conversations USING btree (school_id, wa_id_hash) WHERE wa_id_hash IS NOT NULL AND ended_at IS NULL;

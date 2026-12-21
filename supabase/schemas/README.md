@@ -114,6 +114,17 @@ per booking, 36-hour minimum booking lead and 24-hour reminder window. Maintenan
 uses this SQL function as the only definition of the reminder rule (no TS copy),
 records its run in public.cron_runs and calls `end_inactive_conversations` on public.
 
+`enqueue_weekly_owner_reports` (`functions/weekly-reports.sql`) is the weekly owner
+report, also run by maintenance and counted in `cron_runs.weekly_report_count`. For
+each approved, published school whose owner has `weekly_report_enabled` and a
+non-blank notification address, it freezes last week's counts (Monday to Monday in
+the school's time zone) and the week before into `email_deliveries.payload`, keyed
+`weekly-owner-report/<school>/<week start>`, so retries render the same email and
+replays are no-ops. Funnel counts come from `school_funnel_metrics`, the same
+function `get_overview_metrics` uses, so the email and dashboard agree, including
+the preview exclusions. Missed runs catch up until Thursday, local time. The focus
+rules and copy are deterministic TypeScript (`src/lib/email/weekly-report.ts`).
+
 Lead Request uses the service-only `create_lead` invoker function for contact
 upsert, school-scoped landing-session attachment, lead, owner email and funnel event.
 It requires a published, approved school. Web submissions reuse a token-hashed
@@ -302,3 +313,13 @@ Supabase's GitHub integration, which applies migrations on every merge to `main`
 3. Confirm `supabase migration list --remote` agrees with the new files and
    `supabase db push --remote --dry-run` has nothing to apply. Re-enable the
    integration's production deploys only once the squash is on `main`.
+
+## Web chat spend budget
+
+Web chat is unauthenticated, and each new resume token starts a conversation,
+so `/api/chat` claims every Turn in `web_turn_claims` before the model runs.
+`claim_web_turn` (service role only) refuses a Turn once the client IP has used
+its hourly or daily Turns across all schools, or the school has used its daily
+Turns. Owner preview counts toward the IP limits only. Limits are passed in from
+`src/lib/security/request-limits.ts`; rows older than a day are pruned on claim.
+Advisory locks per IP, then per school, keep concurrent claims from overshooting.

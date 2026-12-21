@@ -1,5 +1,6 @@
 import { CHAT_ERRORS, type ChatError } from "@/lib/chat/protocol";
 import { chatRequestSchema, chatTranscriptRequestSchema } from "@/lib/chat/requests";
+import { getRequestIp } from "@/lib/request";
 import { requestBodyTooLarge } from "@/lib/security/request-limits";
 import { loadWebTranscript, startWebTurn, type WebTurnResult } from "@/lib/web-chat/web-chat";
 
@@ -14,6 +15,7 @@ const refusals = {
   },
   duplicate: { status: 409, error: CHAT_ERRORS.duplicate },
   message_limit: { status: 429, error: CHAT_ERRORS.messageLimit },
+  busy: { status: 429, error: CHAT_ERRORS.busy },
 } satisfies Record<
   Extract<WebTurnResult, { ok: false }>["reason"],
   { status: number; error: ChatError }
@@ -41,7 +43,7 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  const result = await startWebTurn(parsed.data);
+  const result = await startWebTurn({ ...parsed.data, ip: getRequestIp(request.headers) });
   if (result.ok) return result.response;
   const { status, error } = refusals[result.reason];
   return Response.json({ error }, { status });

@@ -10,6 +10,7 @@ import { startTurnTrace } from "@/lib/tracing/turn-trace";
 import {
   appendMessage,
   claimGeneration,
+  claimWebTurn,
   endConversationAtMessageLimit,
   findConversation,
   findOrCreateConversation,
@@ -26,7 +27,7 @@ export type WebTurnResult =
   | { ok: true; response: Response }
   | {
       ok: false;
-      reason: "not_found" | "generation_in_progress" | "duplicate" | "message_limit";
+      reason: "not_found" | "generation_in_progress" | "duplicate" | "message_limit" | "busy";
     };
 
 export type WebTranscriptResult =
@@ -56,7 +57,8 @@ export async function startWebTurn({
   preview,
   resumeToken,
   message,
-}: WebConversationInput & { message: UIMessage }): Promise<WebTurnResult> {
+  ip,
+}: WebConversationInput & { message: UIMessage; ip?: string | null }): Promise<WebTurnResult> {
   const school = await getSchoolForLandingAccess(slug, { preview });
   if (!school) return { ok: false, reason: "not_found" };
 
@@ -77,6 +79,10 @@ export async function startWebTurn({
     }
     if (await endConversationAtMessageLimit(school.id, conversation.id, lock.generation, now)) {
       return { ok: false, reason: "message_limit" };
+    }
+    // Spend budget: checked last, so refused duplicates and locked Turns are free.
+    if (await claimWebTurn({ schoolId: school.id, ip: ip ?? null, preview, now })) {
+      return { ok: false, reason: "busy" };
     }
 
     const inboundMessageId = randomUUID();

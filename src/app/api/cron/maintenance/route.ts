@@ -13,5 +13,6 @@ export async function GET(request: Request) {
     failedCount: run.failed_count,
     reminderCount: run.reminder_count,
     endedConversationCount: run.ended_conversation_count,
+    weeklyReportCount: run.weekly_report_count,
   });
 }

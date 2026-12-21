@@ -370,3 +370,24 @@ it("has no elevated application functions", async () => {
   expect(permissions).toHaveLength(3);
   expect(permissions.every((row) => !row.allowed)).toBe(true);
 });
+
+it("moves last_message_at forward with each saved message for the owner inbox", async () => {
+  const current = await conversation();
+  const [fresh] =
+    await sql`SELECT last_message_at FROM public.conversations WHERE id = ${current.id}`;
+  expect(fresh!.last_message_at).toBeNull();
+  const lock = (await claimGeneration(schoolId, current.id))!;
+  const base = {
+    schoolId,
+    conversationId: current.id,
+    generation: lock.generation,
+    parts: [{ type: "text" as const, text: "Hi" }],
+  };
+  await appendMessage({ ...base, id: randomUUID(), messageId: "u", role: "user" });
+  await appendMessage({ ...base, id: randomUUID(), messageId: "a", role: "assistant" });
+  const [row] = await sql`
+    SELECT c.last_message_at, max(m.created_at) AS newest
+    FROM public.conversations c JOIN public.messages m ON m.conversation_id = c.id
+    WHERE c.id = ${current.id} GROUP BY c.last_message_at`;
+  expect(row!.last_message_at).toEqual(row!.newest);
+});

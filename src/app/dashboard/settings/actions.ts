@@ -113,6 +113,7 @@ export async function updateProfileAction(
         parking_notes: values.parkingNotes,
         access_notes: values.accessNotes,
         trial_guidance: values.trialGuidance,
+        weekly_report_enabled: values.weeklyReport ? values.weeklyReport === "on" : null,
       },
     });
     if (error?.code === "23505")
@@ -136,6 +137,7 @@ export async function updateProfileAction(
       parkingNotes: nullToEmpty(values.parkingNotes),
       accessNotes: nullToEmpty(values.accessNotes),
       trialGuidance: nullToEmpty(values.trialGuidance),
+      ...(values.weeklyReport ? { weeklyReport: values.weeklyReport } : {}),
     });
   });
 }

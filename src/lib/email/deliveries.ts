@@ -8,6 +8,7 @@ import {
   MAX_EXECUTIONS,
   type RetryFailure,
 } from "@/lib/retry-policy";
+import { getSiteUrl } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { type EmailSendDependencies, emailSendDependencies } from "./dependencies";
 import { buildTrialIcs } from "./ics";
@@ -21,6 +22,7 @@ import {
   prospectConfirmationEmail,
   prospectReminderEmail,
 } from "./templates";
+import { ownerWeeklyReportEmail, weeklyReportPayloadSchema } from "./weekly-report";
 
 async function renderDelivery(delivery: EmailDelivery) {
   const client = createAdminClient();
@@ -39,6 +41,11 @@ async function renderDelivery(delivery: EmailDelivery) {
     phone: school.school_profiles.phone,
     notificationEmail: school.school_settings.notification_email,
   };
+  if (delivery.kind === "owner_weekly_report") {
+    const report = weeklyReportPayloadSchema.safeParse(delivery.payload);
+    if (!report.success) throw new InternalFailure("invalid_report_payload");
+    return { ...ownerWeeklyReportEmail(facts, report.data, getSiteUrl()), attachments: [] };
+  }
   if (delivery.kind === "owner_lead") {
     if (!delivery.lead_id) throw new InternalFailure("missing_lead");
     const { data: lead } = await client

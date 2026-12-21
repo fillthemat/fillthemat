@@ -16,15 +16,18 @@ export const chatRequestSchema = chatTranscriptRequestSchema.extend({
       id: z.string().min(1),
       role: z.literal("user"),
       metadata: z.unknown().optional(),
-      // Preserve all UI parts; the assistant boundary performs SDK validation.
+      // A prospect sends text only. File, tool, reasoning and data parts would
+      // reach the model or the saved transcript unchecked: a file part carries
+      // content past the text limit, and a tool part can pose as a tool result.
+      // The assistant boundary still performs SDK validation.
       parts: z.array(
         z.custom<UIMessage["parts"][number]>(
           (part) =>
             typeof part === "object" &&
             part !== null &&
             "type" in part &&
-            typeof part.type === "string" &&
-            (part.type !== "text" || ("text" in part && typeof part.text === "string")),
+            (part.type === "step-start" ||
+              (part.type === "text" && "text" in part && typeof part.text === "string")),
         ),
       ),
     })

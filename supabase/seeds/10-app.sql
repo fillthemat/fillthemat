@@ -178,3 +178,35 @@ FROM context c JOIN contact ct USING (school_id) JOIN landing_session ls USING (
 WHERE NOT EXISTS (
     SELECT FROM public.leads l WHERE l.school_id = c.school_id AND l.landing_session_id = ls.id
 );
+
+-- Two synthetic conversations for the owner inbox: a web chat from the booked
+-- family and an anonymous WhatsApp enquiry. Created once; reruns leave them be.
+WITH context AS MATERIALIZED (
+    SELECT s.id AS school_id
+    FROM public.schools s JOIN public.school_settings a ON a.school_id = s.id JOIN auth.users u ON u.id = a.owner_user_id
+    WHERE lower(u.email) = 'owner@local.test'
+), seeded AS (
+    INSERT INTO public.conversations (school_id, contact_id, resume_token_hash, wa_id_hash, expires_at, created_at)
+    SELECT c.school_id, ct.id, v.token, v.wa_id_hash, now() + interval '30 days', now() - v.age
+    FROM context c
+    CROSS JOIN (VALUES
+        ('seed:demo-web-chat', null, 'family@local.test', interval '2 hours'),
+        ('seed:demo-whatsapp', 'seed:demo-wa-id', null, interval '26 hours')
+    ) AS v(token, wa_id_hash, contact_email, age)
+    LEFT JOIN public.contacts ct ON ct.school_id = c.school_id AND ct.email = v.contact_email
+    WHERE NOT EXISTS (
+        SELECT FROM public.conversations x WHERE x.school_id = c.school_id AND x.resume_token_hash = v.token
+    )
+    RETURNING id, resume_token_hash, created_at
+)
+INSERT INTO public.messages (conversation_id, message_id, role, parts, created_at)
+SELECT s.id, 'seed-' || m.position, m.role, m.parts, s.created_at + m.position * interval '40 seconds'
+FROM seeded s
+JOIN (VALUES
+    ('seed:demo-web-chat', 1, 'user', '[{"type":"text","text":"Hi! Do you have classes for an 8 year old? Sam has never trained before."}]'::jsonb),
+    ('seed:demo-web-chat', 2, 'assistant', '[{"type":"text","text":"Yes! Kids BJJ (4-9) is made for beginners, and the first class is a free trial. Would you like to see the next times?"}]'::jsonb),
+    ('seed:demo-web-chat', 3, 'user', '[{"type":"text","text":"Yes please, ideally a weekday after school."}]'::jsonb),
+    ('seed:demo-web-chat', 4, 'assistant', '[{"type":"tool-prepare_booking","toolCallId":"seed-call-1","state":"output-available","input":{},"output":{"ok":true,"offering":{"id":"seed","name":"Kids BJJ (4-9)"},"slot":{"slotId":"seed","localDateLabel":"Monday, Dec 28","localTimeLabel":"4:30 PM","timezone":"America/Toronto"},"participantName":"Sam Rivera","participantAge":8}},{"type":"text","text":"Monday at 4:30 PM has space. Tap Book to confirm Sam''s free trial."}]'::jsonb),
+    ('seed:demo-whatsapp', 1, 'user', '[{"type":"text","text":"Hey, how much is a monthly membership for adults?"}]'::jsonb),
+    ('seed:demo-whatsapp', 2, 'assistant', '[{"type":"text","text":"I don''t have membership prices, but the school can tell you. Want me to pass your details on so they can get back to you?"}]'::jsonb)
+) AS m(token, position, role, parts) ON m.token = s.resume_token_hash;

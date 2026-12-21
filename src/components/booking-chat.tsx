@@ -4,7 +4,7 @@ import { useChat } from "@ai-sdk/react";
 import { APICallError, DefaultChatTransport } from "ai";
 import { useEffect, useMemo, useState } from "react";
 import type { AssistantUIMessage } from "@/lib/ai/assistant";
-import { CHAT_ERRORS, CONVERSATION_LIMIT_NOTICE } from "@/lib/chat/protocol";
+import { CHAT_BUSY_NOTICE, CHAT_ERRORS, CONVERSATION_LIMIT_NOTICE } from "@/lib/chat/protocol";
 import { BookingFlow, type ProposedTrial } from "./booking-flow";
 import { readConversationToken } from "./browser-token";
 
@@ -17,10 +17,10 @@ type Offering = {
   active: boolean;
 };
 
-function isMessageLimitRefusal(error: Error | undefined): boolean {
+function isRefusal(error: Error | undefined, code: string): boolean {
   if (!APICallError.isInstance(error) || error.statusCode !== 429) return false;
   try {
-    return JSON.parse(error.responseBody ?? "{}").error === CHAT_ERRORS.messageLimit;
+    return JSON.parse(error.responseBody ?? "{}").error === code;
   } catch {
     return false;
   }
@@ -125,7 +125,8 @@ export function BookingChat({
     })();
   }, [resumeToken, slug, preview, setMessages]);
 
-  const messageLimitReached = isMessageLimitRefusal(error);
+  const messageLimitReached = isRefusal(error, CHAT_ERRORS.messageLimit);
+  const busy = isRefusal(error, CHAT_ERRORS.busy);
   const proposedTrial = (messageLimitReached ? null : lastProposedTrial(messages)) ?? linkedTrial;
   const showBook = bookRequested || proposedTrial !== null;
 
@@ -197,6 +198,11 @@ export function BookingChat({
           {messageLimitReached ? (
             <p role="status" className="rounded-xl bg-secondary p-4 text-muted-foreground">
               {CONVERSATION_LIMIT_NOTICE}
+            </p>
+          ) : null}
+          {busy ? (
+            <p role="status" className="rounded-xl bg-secondary p-4 text-muted-foreground">
+              {CHAT_BUSY_NOTICE}
             </p>
           ) : null}
         </div>

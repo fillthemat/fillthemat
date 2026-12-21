@@ -17,6 +17,10 @@ CREATE TRIGGER messages_set_updated_at
 BEFORE UPDATE ON public.messages
 FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
+CREATE TRIGGER messages_touch_conversation
+AFTER INSERT ON public.messages
+FOR EACH ROW EXECUTE FUNCTION public.touch_conversation_last_message();
+
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.messages FROM PUBLIC, anon, authenticated;
 

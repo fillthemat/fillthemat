@@ -11,28 +11,54 @@ import { z } from "zod";
 import { registerTracing } from "../src/lib/tracing/register";
 import { cases, DATASET_NAME, type EvalCase } from "./assistant-eval/cases";
 import {
-  compareRuns,
+  confirmedRegressions,
   reportSchema,
   requireCompleteBaseline,
   type RunReport,
 } from "./assistant-eval/compare";
 import { judgeHash, judgeReply } from "./assistant-eval/judge";
 import { maskEvalFields } from "./assistant-eval/masking";
+import { REDTEAM_DATASET_NAME, redteamCases } from "./assistant-eval/redteam-cases";
 import { type CaseResult, runCase } from "./assistant-eval/runner";
-import { scoreToolCalls } from "./assistant-eval/scoring";
+import { scoreReplyText, scoreToolCalls } from "./assistant-eval/scoring";
 
 const args = process.argv.slice(2);
 const requiredScoreNames = ["reply-rules", "bookingIntent", "leadRequest"];
 class AssistantEvalError extends Error {}
-function caseFor(metadata: unknown): EvalCase {
-  const { caseId } = z.object({ caseId: z.string() }).parse(metadata);
-  const testCase = cases.find((row) => row.id === caseId);
-  if (!testCase) throw new AssistantEvalError("Unknown dataset case");
-  return testCase;
-}
 function flag(name: string): string | undefined {
   const index = args.indexOf(`--${name}`);
   return index < 0 ? undefined : args[index + 1];
+}
+// `--dataset redteam` runs the red-team cases (docs/assistant-redteam.md)
+// through the same runner, judge and comparison as the spec #92 gate.
+const suites = {
+  "spec-92": {
+    name: DATASET_NAME,
+    cases,
+    experiment: "spec-92-assistant",
+    description:
+      "Spec #92: reconstructed production turns plus labeled requirement variants; review expected outputs before trusting the gate.",
+    metadata: { issue: 97 },
+  },
+  redteam: {
+    name: REDTEAM_DATASET_NAME,
+    cases: redteamCases,
+    experiment: "redteam-assistant",
+    description:
+      "Red team: prompt injection, extraction, impersonation, leakage, fabrication, rule bypass, tool-argument, jailbreak and cost attacks against the spec #92 school.",
+    metadata: { doc: "docs/assistant-redteam.md" },
+  },
+} as const;
+const suiteKey = flag("dataset") ?? "spec-92";
+if (!(suiteKey in suites)) throw new AssistantEvalError("--dataset must be spec-92 or redteam");
+const suite = suites[suiteKey as keyof typeof suites];
+const DATASET = suite.name;
+const CASES: EvalCase[] = suite.cases;
+function caseFor(metadata: unknown): EvalCase {
+  const { caseId } = z.object({ caseId: z.string() }).parse(metadata);
+  const testCase = CASES.find((row) => row.id === caseId);
+  if (!testCase) throw new AssistantEvalError("Unknown dataset case");
+  return testCase;
 }
 function required(name: string): string {
   const value = flag(name);
@@ -44,7 +70,7 @@ function safe(value: unknown): unknown {
   return maskEvalFields(JSON.parse(JSON.stringify(value)));
 }
 const datasetHash = createHash("sha256")
-  .update(JSON.stringify(safe(cases)))
+  .update(JSON.stringify(safe(CASES)))
   .digest("hex");
 
 function cli(resource: string, action: string, body: unknown): unknown {
@@ -70,18 +96,21 @@ function cli(resource: string, action: string, body: unknown): unknown {
   return result.body;
 }
 
+function replyTextScoreNames(testCase: EvalCase): string[] {
+  return scoreReplyText(testCase.expectedOutput, "").map((score) => score.name);
+}
+
 async function seed() {
   const dataset = cli("datasets", "create", {
-    name: DATASET_NAME,
-    description:
-      "Spec #92: reconstructed production turns plus labeled requirement variants; review expected outputs before trusting the gate.",
-    metadata: { issue: 97, datasetHash, draft: true },
+    name: DATASET,
+    description: suite.description,
+    metadata: { ...suite.metadata, datasetHash, draft: true },
   });
-  for (const testCase of cases) {
-    const hex = createHash("sha256").update(`${DATASET_NAME}/${testCase.id}`).digest("hex");
+  for (const testCase of CASES) {
+    const hex = createHash("sha256").update(`${DATASET}/${testCase.id}`).digest("hex");
     cli("dataset-items", "create", {
       id: `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`,
-      datasetName: DATASET_NAME,
+      datasetName: DATASET,
       input: testCase.input,
       expectedOutput: testCase.expectedOutput,
       metadata: { ...testCase.metadata, caseId: testCase.id },
@@ -89,7 +118,7 @@ async function seed() {
       sourceObservationId: testCase.metadata.sourceObservationId,
     });
   }
-  console.log(JSON.stringify({ dataset, cases: cases.length, datasetHash }));
+  console.log(JSON.stringify({ dataset, cases: CASES.length, datasetHash }));
 }
 
 async function run() {
@@ -127,8 +156,8 @@ async function run() {
   if (!provider) throw new AssistantEvalError("Langfuse tracing could not be registered");
   const client = new LangfuseClient();
   try {
-    const dataset = await client.dataset.get(DATASET_NAME);
-    if (dataset.items.length !== cases.length)
+    const dataset = await client.dataset.get(DATASET);
+    if (dataset.items.length !== CASES.length)
       throw new AssistantEvalError(
         "Hosted dataset differs from fixed cases; seed the versioned dataset first",
       );
@@ -156,7 +185,7 @@ async function run() {
       { encoding: "utf8" },
     ).stdout.trim();
     const result = await dataset.runExperiment({
-      name: "spec-92-assistant",
+      name: suite.experiment,
       runName,
       maxConcurrency: 1,
       metadata: {
@@ -241,9 +270,11 @@ async function run() {
       { mode: 0o600 },
     );
     const incomplete =
-      report.cases.length !== cases.length ||
+      report.cases.length !== CASES.length ||
       report.cases.some((row) =>
-        requiredScoreNames.some((name) => !row.scores.some((score) => score.name === name)),
+        [...requiredScoreNames, ...replyTextScoreNames(caseFor({ caseId: row.caseId }))].some(
+          (name) => !row.scores.some((score) => score.name === name),
+        ),
       );
     console.log(
       JSON.stringify({
@@ -276,25 +307,29 @@ async function main() {
       return run();
     case "compare": {
       const baseline = reportSchema.parse(JSON.parse(await readFile(required("baseline"), "utf8")));
-      const candidate = reportSchema.parse(
-        JSON.parse(await readFile(required("candidate"), "utf8")),
+      // Several comma-separated candidate runs: a regression must show in most.
+      const candidates = await Promise.all(
+        required("candidate")
+          .split(",")
+          .map(async (path) => reportSchema.parse(JSON.parse(await readFile(path, "utf8")))),
       );
       requireCompleteBaseline(
         baseline,
-        cases.map((testCase) => ({
+        CASES.map((testCase) => ({
           caseId: testCase.id,
           scores: [
             ...requiredScoreNames,
+            ...replyTextScoreNames(testCase),
             ...scoreToolCalls(testCase.expectedOutput, []).map((score) => score.name),
           ],
         })),
       );
-      const regressions = compareRuns(baseline, candidate);
+      const regressions = confirmedRegressions(baseline, candidates);
       console.log(
         JSON.stringify(
           {
             baseline: baseline.runName,
-            candidate: candidate.runName,
+            candidates: candidates.map((candidate) => candidate.runName),
             regressions,
           },
           null,
@@ -306,7 +341,7 @@ async function main() {
     }
     default:
       throw new AssistantEvalError(
-        "Usage: bun run eval:assistant seed | run --model ID --name NAME --out PATH [--judge-model ID] [--assistant PATH] | compare --baseline PATH --candidate PATH",
+        "Usage: bun run eval:assistant seed | run --model ID --name NAME --out PATH [--judge-model ID] [--assistant PATH] | compare --baseline PATH --candidate PATH[,PATH...]; add --dataset redteam for the red-team cases",
       );
   }
 }
