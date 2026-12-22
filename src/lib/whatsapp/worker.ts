@@ -14,7 +14,10 @@ import {
 import { attemptPendingForBooking, attemptPendingForLead } from "@/lib/email/deliveries";
 import { InternalFailure, internalFailureReasonFrom, MAX_EXECUTIONS } from "@/lib/retry-policy";
 import { loadSchoolCatalog } from "@/lib/schools/public";
-import { whatsappOutboundQuotaExceeded } from "@/lib/security/limits";
+import {
+  WHATSAPP_CAP_NOTICE_KEY_PREFIX,
+  whatsappOutboundQuotaExceeded,
+} from "@/lib/security/limits";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { exportEndedTurns, startTurnTrace, type TurnReply } from "@/lib/tracing/turn-trace";
 import type { InboundWhatsAppMessage } from "./parse";
@@ -45,6 +48,7 @@ import { loadWhatsAppSchool } from "./school";
 import { commitWhatsAppTurn, type PreparedEffect } from "./turn-store";
 
 export const WHATSAPP_WINDOW_MS = 24 * 60 * 60 * 1000;
+export const DAILY_CAP_NOTICE = "You've reached today's message limit. Please try again tomorrow.";
 
 export type ProcessJobResult = "done" | "retrying" | "dead" | "deferred";
 
@@ -70,13 +74,14 @@ type InboundContext = JobContext & {
 async function enqueueNotice(
   ctx: Pick<InboundContext, "schoolId" | "message" | "dependencies">,
   text: string,
+  keyPrefix = "wa-notice/",
 ): Promise<string | null> {
   return enqueueWhatsAppDelivery(
     {
       schoolId: ctx.schoolId,
       recipientWaId: ctx.message.waId,
       phoneNumberId: ctx.message.phoneNumberId,
-      providerIdempotencyKey: `wa-notice/${ctx.message.waId}/${ctx.message.wamid}`,
+      providerIdempotencyKey: `${keyPrefix}${ctx.message.waId}/${ctx.message.wamid}`,
       body: text,
       windowExpiresAt: addHours(ctx.dependencies.now(), 24),
     },
@@ -88,10 +93,20 @@ async function enqueueNotice(
 async function sendNotice(
   ctx: Pick<InboundContext, "schoolId" | "message" | "runId" | "dependencies">,
   text: string,
+  keyPrefix?: string,
 ): Promise<TurnReply> {
-  const deliveryId = await enqueueNotice(ctx, text);
+  const deliveryId = await enqueueNotice(ctx, text, keyPrefix);
   if (deliveryId) await attemptWhatsAppDeliveriesNow([deliveryId], ctx.runId, ctx.dependencies);
   return { text };
+}
+
+// At the daily cap, the sender hears about it once per rolling day, not on
+// every message they keep sending.
+async function sendDailyCapNotice(
+  ctx: Pick<InboundContext, "schoolId" | "message" | "runId" | "dependencies">,
+  _now: Date,
+): Promise<void> {
+  await sendNotice(ctx, DAILY_CAP_NOTICE, WHATSAPP_CAP_NOTICE_KEY_PREFIX);
 }
 
 /**
@@ -253,7 +268,7 @@ async function planReply(
 
   // Daily-cap refusals leave the conversation open and its transcript intact.
   if (await whatsappOutboundQuotaExceeded(ctx.schoolId, ctx.message.waId, now)) {
-    await sendNotice(ctx, "You've reached today's message limit. Please try again tomorrow.");
+    await sendDailyCapNotice(ctx, now);
     return null;
   }
   return () => handleAssistantTurn(ctx, history, now);
@@ -338,10 +353,7 @@ export async function processWhatsAppJob(
       (await whatsappOutboundQuotaExceeded(schoolId, message.waId, now))
     ) {
       if (!(await start())) return "deferred";
-      await sendNotice(
-        { schoolId, message, runId, dependencies },
-        "You've reached today's message limit. Please try again tomorrow.",
-      );
+      await sendDailyCapNotice({ schoolId, message, runId, dependencies }, now);
       return await done();
     }
     const result = await findOrCreateConversation({
