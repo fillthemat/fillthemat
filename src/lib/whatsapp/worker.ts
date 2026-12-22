@@ -16,6 +16,7 @@ import { InternalFailure, internalFailureReasonFrom, MAX_EXECUTIONS } from "@/li
 import { loadSchoolCatalog } from "@/lib/schools/public";
 import {
   WHATSAPP_CAP_NOTICE_KEY_PREFIX,
+  whatsappCapNoticeSentToday,
   whatsappOutboundQuotaExceeded,
 } from "@/lib/security/limits";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -104,8 +105,9 @@ async function sendNotice(
 // every message they keep sending.
 async function sendDailyCapNotice(
   ctx: Pick<InboundContext, "schoolId" | "message" | "runId" | "dependencies">,
-  _now: Date,
+  now: Date,
 ): Promise<void> {
+  if (await whatsappCapNoticeSentToday(ctx.schoolId, ctx.message.waId, now)) return;
   await sendNotice(ctx, DAILY_CAP_NOTICE, WHATSAPP_CAP_NOTICE_KEY_PREFIX);
 }
 
