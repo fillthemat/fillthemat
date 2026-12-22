@@ -60,3 +60,24 @@ export async function whatsappOutboundQuotaExceeded(
   if (error) throw error;
   return (count ?? 0) >= MAX_WHATSAPP_OUTBOUND_PER_WA_ID_PER_DAY;
 }
+
+// Daily-cap notices carry this key prefix so the worker can tell it already
+// sent one in the current rolling day.
+export const WHATSAPP_CAP_NOTICE_KEY_PREFIX = "wa-cap-notice/";
+
+export async function whatsappCapNoticeSentToday(
+  schoolId: string,
+  waId: string,
+  now = new Date(),
+): Promise<boolean> {
+  const since = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const { count, error } = await createAdminClient()
+    .from("whatsapp_deliveries")
+    .select("id", { count: "exact", head: true })
+    .eq("school_id", schoolId)
+    .eq("recipient_wa_id", waId)
+    .gte("created_at", since.toISOString())
+    .like("provider_idempotency_key", `${WHATSAPP_CAP_NOTICE_KEY_PREFIX}%`);
+  if (error) throw error;
+  return (count ?? 0) > 0;
+}
