@@ -41,6 +41,10 @@ export default function PrivacyPage() {
           Technical data: basic logs, such as request times and error codes, to keep the service
           secure and working.
         </li>
+        <li>
+          Site usage: which pages are visited, the site or campaign a visit came from, and the
+          visitor&apos;s country, browser and device type. We measure this without cookies.
+        </li>
       </ul>
 
       <h2>How we use it</h2>
@@ -50,6 +54,7 @@ export default function PrivacyPage() {
           classes.
         </li>
         <li>To show schools their leads, bookings and conversations in the dashboard.</li>
+        <li>To see how many people visit our site and which pages they use.</li>
         <li>To prevent abuse, fix problems and improve the assistant&apos;s answers.</li>
       </ul>
       <p>
@@ -63,7 +68,8 @@ export default function PrivacyPage() {
         <li>Meta (WhatsApp Business Platform) to send and receive WhatsApp messages</li>
         <li>Supabase for our database and sign-in</li>
         <li>
-          Vercel for hosting and its AI Gateway, which routes requests to Anthropic&apos;s AI models
+          Vercel for hosting, visit statistics and its AI Gateway, which routes requests to
+          Anthropic&apos;s AI models
         </li>
         <li>Langfuse to monitor the quality of the assistant&apos;s answers</li>
         <li>Resend to send booking emails</li>
