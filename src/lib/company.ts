@@ -12,5 +12,5 @@ export const COMPANY = {
   address: null as string | null,
   email: "admin@fillthemat.com",
   website: "https://fillthemat.com",
-  legalUpdatedAt: "December 13, 2026",
+  legalUpdatedAt: "December 24, 2026",
 };
