@@ -33,7 +33,7 @@ BEGIN
     ELSE
         INSERT INTO public.contacts (school_id, email, name, phone)
         VALUES (p_school_id, NULL, btrim(p_contact_name), btrim(p_phone))
-        ON CONFLICT (school_id, phone) DO UPDATE SET name = excluded.name, phone = excluded.phone
+        ON CONFLICT (school_id, phone) WHERE email IS NULL DO UPDATE SET name = excluded.name
         RETURNING id INTO v_contact_id;
     END IF;
     IF p_channel = 'whatsapp' THEN
