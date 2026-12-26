@@ -261,7 +261,6 @@ describe("resolveLinkedTrial", () => {
       offeringId,
       slotId,
       offeringName: "Adult BJJ",
-      whenLabel: "Tuesday, January 6 at 6:00 PM",
     });
   });
 

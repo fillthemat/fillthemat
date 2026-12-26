@@ -21,6 +21,9 @@ type Slot = {
   remaining: number;
 };
 
+/** The answer to one class times request, kept with the URL that asked for it. */
+type SlotLookup = { url: string; slots: Slot[] | null };
+
 /**
  * A trial offering and slot the assistant proposed. Book Trial starts with
  * them selected.
@@ -29,7 +32,6 @@ export type ProposedTrial = {
   offeringId: string;
   slotId: string;
   offeringName: string;
-  whenLabel: string;
 };
 
 export function BookingFlow({
@@ -55,8 +57,8 @@ export function BookingFlow({
   );
   const [age, setAge] = useState("");
   const [participantName, setParticipantName] = useState("");
-  const [slots, setSlots] = useState<Slot[]>([]);
-  const [noMatch, setNoMatch] = useState(false);
+  const [lookup, setLookup] = useState<SlotLookup | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [slotId, setSlotId] = useState(proposedTrial?.slotId ?? "");
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
@@ -68,20 +70,32 @@ export function BookingFlow({
   const activeOfferings = offerings.filter((offering) => offering.active);
   const selected = activeOfferings.find((offering) => offering.id === offeringId);
 
+  const slotsUrl =
+    offeringId && age !== ""
+      ? `/api/slots?slug=${encodeURIComponent(slug)}&offeringId=${encodeURIComponent(offeringId)}&age=${encodeURIComponent(age)}${preview ? "&preview=1" : ""}`
+      : null;
+  // Only an answer for the class and age on screen counts, never an older one.
+  const current = lookup?.url === slotsUrl ? lookup : null;
+  const slots = current?.slots ?? [];
+  const slot = slots.find((row) => row.slotId === slotId);
+  const lookupFailed = current?.slots === null;
+  const noMatch = current?.slots?.length === 0;
+
   useEffect(() => {
-    if (!offeringId || age === "") return;
+    if (!slotsUrl) return;
+    const controller = new AbortController();
     void (async () => {
-      const response = await fetch(
-        `/api/slots?slug=${encodeURIComponent(slug)}&offeringId=${encodeURIComponent(offeringId)}&age=${encodeURIComponent(age)}${preview ? "&preview=1" : ""}`,
-      );
-      const payload = (await response.json()) as {
-        slots: Slot[];
-        noMatch?: boolean;
-      };
-      setSlots(payload.slots ?? []);
-      setNoMatch(Boolean(payload.noMatch) || (payload.slots ?? []).length === 0);
+      let found: Slot[] | null = null;
+      try {
+        const response = await fetch(slotsUrl, { signal: controller.signal });
+        if (response.ok) found = ((await response.json()) as { slots: Slot[] }).slots;
+      } catch {
+        // Shown below as a failed lookup, unless a newer one replaced this.
+      }
+      if (!controller.signal.aborted) setLookup({ url: slotsUrl, slots: found });
     })();
-  }, [offeringId, age, slug, preview]);
+    return () => controller.abort();
+  }, [slotsUrl, attempt]);
 
   if (done) {
     return (
@@ -105,17 +119,14 @@ export function BookingFlow({
   }
 
   function openConfirmation() {
-    if (!selected || !slotId) return;
-    const slot = slots.find((row) => row.slotId === slotId);
+    if (!selected || !slot) return;
     setConfirmation({
       schoolName,
       slug,
       offeringId: selected.id,
       offeringName: selected.name,
-      slotId,
-      whenLabel: slot
-        ? `${slot.localDateLabel} at ${slot.localTimeLabel}`
-        : (proposedTrial?.whenLabel ?? ""),
+      slotId: slot.slotId,
+      whenLabel: `${slot.localDateLabel} at ${slot.localTimeLabel}`,
       location,
       participantName,
       participantAge: Number(age),
@@ -159,10 +170,26 @@ export function BookingFlow({
         aria-label="Age in years"
         className="h-12 w-full rounded-xl border border-input bg-secondary px-4 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none md:text-sm"
       />
+      {slotsUrl && !current ? <p role="status">Checking class times…</p> : null}
+      {lookupFailed ? (
+        <div role="alert" className="flex flex-col items-start gap-2 rounded-xl bg-secondary p-4">
+          <p>We couldn’t load class times. Try again, or contact the school directly.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setLookup(null);
+              setAttempt((count) => count + 1);
+            }}
+            className="min-h-10 font-bold underline underline-offset-4"
+          >
+            Try again
+          </button>
+        </div>
+      ) : null}
       {slots.length > 0 ? (
         <select
           aria-label="Trial time"
-          value={slotId}
+          value={slot ? slotId : ""}
           onChange={(event) => setSlotId(event.target.value)}
           className="h-12 w-full rounded-xl border border-input bg-secondary px-4 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none md:text-sm"
         >
@@ -207,7 +234,7 @@ export function BookingFlow({
       <button
         type="button"
         onClick={openConfirmation}
-        disabled={!selected || !slotId || !participantName || age === ""}
+        disabled={!selected || !slot || !participantName || age === ""}
         className="h-12 rounded-full bg-primary font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
       >
         Review booking
