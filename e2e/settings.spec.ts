@@ -193,6 +193,7 @@ test("walkthrough: schedule a Chalk class every Tuesday", async ({ page }, testI
       await calendar.getByRole("button", { name: "Add class on Tuesday" }).click();
       const editor = page.getByRole("dialog", { name: "Add a class time" });
       await expect(editor.getByLabel(/Day of the week/)).toHaveValue("2");
+      await expect(editor.locator(":focus")).toHaveCount(1);
       await page.keyboard.press("Escape");
       await expect(editor).toBeHidden();
       await screenshot("Weekly calendar with the new class");
@@ -209,9 +210,12 @@ test("walkthrough: schedule a Chalk class every Tuesday", async ({ page }, testI
       await card.click();
       const details = page.getByRole("dialog", { name });
       await details.getByRole("button", { name: "Delete" }).click();
-      await expect(
-        page.getByRole("alertdialog", { name: "Delete this class time?" }),
-      ).toBeVisible();
+      // Radix gives the confirmation Escape in the render that also makes it
+      // clickable; before that, Escape closes the class dialog behind it.
+      await expect(page.getByRole("alertdialog", { name: "Delete this class time?" })).toHaveCSS(
+        "pointer-events",
+        "auto",
+      );
       await page.keyboard.press("Escape");
       await expect(page.getByRole("alertdialog")).toBeHidden();
       await details.getByRole("button", { name: "Delete" }).click();

@@ -56,7 +56,8 @@ test("cancel confirmation dismisses without submitting", async ({ page }) => {
   const dialog = page.getByRole("alertdialog", {
     name: "Cancel this booking?",
   });
-  await expect(dialog).toBeVisible();
+  // It handles Escape only once it has focus, a moment after it is visible.
+  await expect(dialog.getByRole("button", { name: "Keep booking" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(cancelButtons.first()).toBeVisible();
