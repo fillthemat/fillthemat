@@ -25,11 +25,11 @@ export default defineConfig({
     // Cloud sessions have a Chromium that Playwright did not install itself.
     launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH },
     baseURL,
-    // Tracing every passing test cost CI a third of the run; a failure is retried
-    // with a trace.
+    // Recording traces and videos of passing tests cost CI a third of the run; a
+    // failed test is retried with both.
     trace: isCI ? "on-first-retry" : "retain-on-failure",
     screenshot: isCI ? "on" : "only-on-failure",
-    video: isCI ? "retain-on-failure" : "off",
+    video: isCI ? "on-first-retry" : "off",
   },
   webServer: {
     command: isCI ? `bun run --bun next start --hostname 127.0.0.1 --port ${port}` : "bun run dev",
