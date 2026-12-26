@@ -5,19 +5,18 @@ judge a change or a finding: does it cross a boundary below, and does it reach
 something we protect?
 
 This page holds principles, not a status report. The repository is public, so
-weaknesses are never listed here. Lines marked **Assumption** were inferred from the
-code or product and still need the owner's confirmation. Terms such as School
+weaknesses are never listed here. Terms such as School
 Owner and Personal Agent are defined in [GLOSSARY.md](../GLOSSARY.md).
 
 ## Reporting a weakness
 
-Email <admin@fillthemat.com>. **Assumption:** this is the right address. Do not open an issue or pull request, or describe
+Email <admin@fillthemat.com>. Do not open an issue or pull request, or describe
 it in a commit message, until it is fixed. Agents working in this repository
 tell the person they work for privately.
 
 ## What we protect
 
-Most important first. **Assumption:** this order is ours to confirm.
+Most important first.
 
 1. **Families' personal data.** Names, emails, phone numbers, conversations, and
    the names and ages of participants, many of whom are children.
@@ -39,7 +38,7 @@ Drafts, owner instructions and notification addresses are not.
 
 | Party                                                                                    | Trust                                                                                                                    |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Platform operator (**Assumption:** the founder alone)                                    | Full access to production. Approves schools                                                                              |
+| Platform operator (the founder alone)                                                    | Full access to production. Approves schools                                                                              |
 | Server code holding the Supabase secret key                                              | Bypasses row-level security, so it must check access itself before every use                                             |
 | Supabase, Vercel, Meta, Resend, Cloudflare, Langfuse, AI Gateway and its model providers | Trusted to run their service. Each gets only the data its job needs                                                      |
 | School Owner                                                                             | Trusted with their own school only. Signing up proves an identity, not honesty: approval comes before anything is public |
@@ -49,7 +48,7 @@ Drafts, owner instructions and notification addresses are not.
 | Text from schools, websites, messages and webhooks                                       | Data, never instructions or markup                                                                                       |
 | Contributors and coding agents                                                           | Propose changes. Only the owner merges, and merging deploys code and migrations                                          |
 
-**Assumption:** each school has one owner account, with no staff roles.
+Each school has one owner account. There are no staff roles.
 
 ## Principles
 
@@ -107,8 +106,7 @@ Treat a credible path to any of these as urgent:
 
 ## Risks we accept
 
-**Assumption:** all of these are judgement calls for the owner to confirm. They
-are fine alone; one that leads to something above is not.
+These are fine alone. One that leads to something above is not.
 
 - Copying or scraping what a school has published.
 - Someone booking a trial with made-up details, within the limits. Schools
