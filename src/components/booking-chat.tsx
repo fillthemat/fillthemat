@@ -4,7 +4,12 @@ import { useChat } from "@ai-sdk/react";
 import { APICallError, DefaultChatTransport } from "ai";
 import { useEffect, useMemo, useState } from "react";
 import type { AssistantUIMessage } from "@/lib/ai/assistant";
-import { CHAT_BUSY_NOTICE, CHAT_ERRORS, CONVERSATION_LIMIT_NOTICE } from "@/lib/chat/protocol";
+import {
+  CHAT_BUSY_NOTICE,
+  CHAT_ERRORS,
+  CHAT_FAILED_NOTICE,
+  CONVERSATION_LIMIT_NOTICE,
+} from "@/lib/chat/protocol";
 import { BookingFlow, type ProposedTrial } from "./booking-flow";
 import { readConversationToken } from "./browser-token";
 
@@ -127,6 +132,7 @@ export function BookingChat({
 
   const messageLimitReached = isRefusal(error, CHAT_ERRORS.messageLimit);
   const busy = isRefusal(error, CHAT_ERRORS.busy);
+  const failed = error !== undefined && !messageLimitReached && !busy;
   const proposedTrial = (messageLimitReached ? null : lastProposedTrial(messages)) ?? linkedTrial;
   const showBook = bookRequested || proposedTrial !== null;
 
@@ -189,7 +195,7 @@ export function BookingChat({
               </p>
             ) : null,
           )}
-          {status === "streaming" ? (
+          {status === "submitted" || status === "streaming" ? (
             <p className="self-start rounded-2xl bg-secondary px-4 py-3 text-muted-foreground">
               <span className="sr-only">Typing</span>
               <span aria-hidden="true">•••</span>
@@ -203,6 +209,11 @@ export function BookingChat({
           {busy ? (
             <p role="status" className="rounded-xl bg-secondary p-4 text-muted-foreground">
               {CHAT_BUSY_NOTICE}
+            </p>
+          ) : null}
+          {failed ? (
+            <p role="status" className="rounded-xl bg-secondary p-4 text-muted-foreground">
+              {CHAT_FAILED_NOTICE}
             </p>
           ) : null}
         </div>
