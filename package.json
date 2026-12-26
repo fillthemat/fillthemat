@@ -33,7 +33,9 @@
     "vercel:deploy:prod": "bunx vercel --prod",
     "vercel:env:pull": "bunx vercel env pull",
     "verify": "bun run verify:checks && bun run test",
+    "verify:booking": "bun scripts/verify-booking.ts",
     "verify:checks": "bun typecheck && bun lint && bun fmt --check",
+    "whatsapp:replay": "bun scripts/webhook-replay.ts whatsapp",
     "whatsapp:worker": "bun --conditions=react-server scripts/whatsapp-worker.ts --once",
     "wt": "bun scripts/worktree.ts"
   },

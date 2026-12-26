@@ -64,6 +64,10 @@ Settings → From website (and the website field in onboarding) uses the same mo
 
 ## Checks
 
+To prove a change in the running app, follow the
+[verify skill](../.claude/skills/verify/SKILL.md). `bun run verify:booking` books
+and cancels a trial in a browser and checks the database and emails.
+
 ### WhatsApp Embedded Signup
 
 Set `WHATSAPP_APP_ID`, `WHATSAPP_EMBEDDED_SIGNUP_CONFIG_ID`, `WHATSAPP_APP_SECRET`
