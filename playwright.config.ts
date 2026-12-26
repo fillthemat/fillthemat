@@ -15,8 +15,8 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
-  // Spec files run side by side in CI, against a production build. Only
-  // settings.spec.ts changes the shared school, and its tests run in order.
+  // Spec files run side by side in CI and share one seeded school, so tests
+  // that change the same data belong in one file, where they run in order.
   workers: isCI ? 4 : 1,
   reporter: isCI
     ? [["html", { open: "never" }], ["github"]]
@@ -25,7 +25,9 @@ export default defineConfig({
     // Cloud sessions have a Chromium that Playwright did not install itself.
     launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH },
     baseURL,
-    trace: isCI ? "on" : "retain-on-failure",
+    // Tracing every passing test cost CI a third of the run; a failure is retried
+    // with a trace.
+    trace: isCI ? "on-first-retry" : "retain-on-failure",
     screenshot: isCI ? "on" : "only-on-failure",
     video: isCI ? "retain-on-failure" : "off",
   },
