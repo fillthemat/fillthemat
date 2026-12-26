@@ -1,11 +1,6 @@
 import { NextResponse } from "next/server";
+import { returnUrl } from "@/lib/auth/return-url";
 import { createClient } from "@/lib/supabase/server";
-
-function safeNext(value: string | null): string {
-  if (value == null) return "/";
-  if (!value.startsWith("/") || value.startsWith("//")) return "/";
-  return value;
-}
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -16,9 +11,7 @@ export async function GET(request: Request) {
     .map((part) => part.trim())
     .find((part) => part.startsWith("fillthemat_next="))
     ?.slice("fillthemat_next=".length);
-  const next = safeNext(
-    url.searchParams.get("next") ?? (cookieNext ? decodeURIComponent(cookieNext) : null),
-  );
+  const next = url.searchParams.get("next") ?? (cookieNext ? decodeURIComponent(cookieNext) : null);
 
   if (!code) {
     return NextResponse.redirect(new URL("/auth/error", url.origin));
@@ -29,7 +22,7 @@ export async function GET(request: Request) {
   if (error) {
     return NextResponse.redirect(new URL("/auth/error", url.origin));
   }
-  const response = NextResponse.redirect(new URL(next, url.origin));
+  const response = NextResponse.redirect(returnUrl(next, url.origin));
   response.cookies.delete("fillthemat_next");
   return response;
 }
