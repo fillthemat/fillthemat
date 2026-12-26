@@ -14,7 +14,8 @@ async function main() {
     stdout: "inherit",
     stderr: "inherit",
   });
-  Bun.spawnSync(["supabase", "start"], {
+  // Flags pass through, e.g. CI's `bun run setup --runtime native`.
+  Bun.spawnSync(["supabase", "start", ...process.argv.slice(2)], {
     stdout: "inherit",
     stderr: "inherit",
   });

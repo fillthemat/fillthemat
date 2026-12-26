@@ -15,7 +15,9 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
-  workers: 1,
+  // Spec files run side by side in CI, against a production build. Only
+  // settings.spec.ts changes the shared school, and its tests run in order.
+  workers: isCI ? 4 : 1,
   reporter: isCI
     ? [["html", { open: "never" }], ["github"]]
     : [["html", { open: "never" }], ["list"]],
