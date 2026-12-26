@@ -15,6 +15,7 @@ function query(data: unknown, error: unknown = null) {
   return {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
+    gte: vi.fn().mockReturnThis(),
     not: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
     maybeSingle: vi.fn().mockResolvedValue({ data, error }),
@@ -198,6 +199,7 @@ describe("school catalog", () => {
       expect(read.order).toHaveBeenCalledWith("id");
     }
     expect(reads.at(-1)?.order).toHaveBeenCalledWith("sort_order");
+    expect(reads[2]?.gte).toHaveBeenCalledWith("start_at", expect.any(String));
     expect(catalog.offerings).toEqual([
       {
         id: "offering",
