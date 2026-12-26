@@ -20,6 +20,8 @@ export default defineConfig({
     ? [["html", { open: "never" }], ["github"]]
     : [["html", { open: "never" }], ["list"]],
   use: {
+    // Cloud sessions have a Chromium that Playwright did not install itself.
+    launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH },
     baseURL,
     trace: isCI ? "on" : "retain-on-failure",
     screenshot: isCI ? "on" : "only-on-failure",
