@@ -1,13 +1,14 @@
 import { portFromSiteUrl } from "./local-ports";
 import { fail } from "./local-process";
 
-async function listenPid(port: number): Promise<number | undefined> {
-  const proc = Bun.spawn(["lsof", "-nP", `-iTCP:${port}`, "-t"], {
+/** Only listeners: browsers and other clients connected to the port must not be stopped. */
+async function listenPids(port: number): Promise<number[]> {
+  const proc = Bun.spawn(["lsof", "-nP", `-iTCP:${port}`, "-sTCP:LISTEN", "-t"], {
     stdout: "pipe",
     stderr: "inherit",
   });
-  const pid = await new Response(proc.stdout).text();
-  return Number(pid);
+  const output = await new Response(proc.stdout).text();
+  return output.split("\n").filter(Boolean).map(Number);
 }
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
@@ -21,10 +22,10 @@ if (port === undefined) {
   fail("Invalid NEXT_PUBLIC_SITE_URL in .env.local. Run bun run setup.");
 }
 
-const pid = await listenPid(port);
-if (pid) {
-  process.kill(pid, "SIGTERM");
-  console.log(`Stopped pid ${pid} on port ${port}`);
+const pids = await listenPids(port);
+if (pids.length > 0) {
+  for (const pid of pids) process.kill(pid, "SIGTERM");
+  console.log(`Stopped pid ${pids.join(", ")} on port ${port}`);
 } else {
   console.log(`Nothing to stop: no pid listening to ${port}.`);
   process.exit(0);
