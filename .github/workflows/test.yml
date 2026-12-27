@@ -41,5 +41,6 @@ jobs:
           bun-version: canary
 
       - run: bun install
-      - run: bun run setup
+      # Native Supabase, as in playwright.yml.
+      - run: bun run setup --runtime native --exclude studio --exclude analytics --exclude mail
       - run: bun run test:integration

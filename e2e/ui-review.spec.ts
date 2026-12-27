@@ -14,6 +14,9 @@ import { SECTION_IDS, sectionHref } from "../src/app/dashboard/settings/sections
  * `docs/dashboard-design-system.md` ("Review the rendered page").
  */
 
+// These tests only read, so they can share the workers.
+test.describe.configure({ mode: "parallel" });
+
 const VIEWPORTS = [
   { name: "mobile", width: 390, height: 844 },
   { name: "desktop", width: 1280, height: 800 },

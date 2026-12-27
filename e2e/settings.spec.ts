@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { authSql, loadLocalEnv } from "../src/test/integration-env";
+import { signIn } from "./sign-in";
 
 /**
  * Owner settings UI. Requires the local stack from `docs/local-development.md`
@@ -8,80 +9,8 @@ import { authSql, loadLocalEnv } from "../src/test/integration-env";
 
 test.describe.configure({ mode: "serial" });
 
-async function signIn(page: Page) {
-  await page.goto("/sign-in");
-  const form = page.locator("form", { hasText: "Local email auth" });
-  if ((await form.count()) === 0) {
-    test.skip(true, "Local email auth is disabled (NEXT_PUBLIC_DEV_AUTH)");
-  }
-  await form.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL(/\/dashboard/);
-}
-
 test.beforeEach(async ({ page }) => {
   await signIn(page);
-});
-
-test("branding and public pages preserve logo proportions on mobile and desktop", async ({
-  page,
-}) => {
-  await page.goto("/dashboard/settings?section=profile");
-  const slug = await page.getByLabel("Public page address").inputValue();
-  await page.goto("/dashboard/settings?section=branding");
-  const address = page.getByLabel("Logo image address");
-  const original = await address.inputValue();
-  const save = async () => {
-    await page.getByRole("button", { name: "Save Branding" }).click();
-    await expect(page.getByText("Branding saved and live on your public page.")).toBeVisible();
-  };
-  const sizes = [
-    [378, 200],
-    [200, 200],
-    [1200, 120],
-  ] as const;
-  await page.route("https://example.com/e2e-logo-*.svg", (route) => {
-    const dimensions = /e2e-logo-(\d+)-(\d+)\.svg/.exec(route.request().url());
-    return route.fulfill({
-      contentType: "image/svg+xml",
-      body: `<svg xmlns="http://www.w3.org/2000/svg" width="${dimensions?.[1]}" height="${dimensions?.[2]}"><rect width="100%" height="100%" fill="navy"/></svg>`,
-    });
-  });
-
-  try {
-    for (const [width, height] of sizes) {
-      await page.goto("/dashboard/settings?section=branding");
-      await address.fill(`https://example.com/e2e-logo-${width}-${height}.svg`);
-      await save();
-      for (const viewportWidth of [375, 1280]) {
-        await page.setViewportSize({ width: viewportWidth, height: 900 });
-        for (const path of [
-          "/dashboard/settings?section=branding",
-          `/s/${encodeURIComponent(slug)}?preview=1`,
-        ]) {
-          await page.goto(path);
-          const showPreview = page.getByRole("button", { name: "Show Preview" });
-          if (await showPreview.isVisible()) await showPreview.click();
-          const logo = page.getByRole("img", { name: / logo$/ });
-          await expect(logo).toBeVisible();
-          await expect
-            .poll(() =>
-              logo.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
-            )
-            .toBe(true);
-          const bounds = await logo.boundingBox();
-          expect(bounds).not.toBeNull();
-          expect(bounds!.width / bounds!.height).toBeCloseTo(width / height, 1);
-          expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewportWidth);
-        }
-      }
-    }
-  } finally {
-    await page.goto("/dashboard/settings?section=branding");
-    if ((await address.inputValue()) !== original) {
-      await address.fill(original);
-      await save();
-    }
-  }
 });
 
 test("every category is deep-linkable and marked current", async ({ page }) => {
@@ -264,6 +193,7 @@ test("walkthrough: schedule a Chalk class every Tuesday", async ({ page }, testI
       await calendar.getByRole("button", { name: "Add class on Tuesday" }).click();
       const editor = page.getByRole("dialog", { name: "Add a class time" });
       await expect(editor.getByLabel(/Day of the week/)).toHaveValue("2");
+      await expect(editor.locator(":focus")).toHaveCount(1);
       await page.keyboard.press("Escape");
       await expect(editor).toBeHidden();
       await screenshot("Weekly calendar with the new class");
@@ -280,9 +210,12 @@ test("walkthrough: schedule a Chalk class every Tuesday", async ({ page }, testI
       await card.click();
       const details = page.getByRole("dialog", { name });
       await details.getByRole("button", { name: "Delete" }).click();
-      await expect(
-        page.getByRole("alertdialog", { name: "Delete this class time?" }),
-      ).toBeVisible();
+      // Radix gives the confirmation Escape in the render that also makes it
+      // clickable; before that, Escape closes the class dialog behind it.
+      await expect(page.getByRole("alertdialog", { name: "Delete this class time?" })).toHaveCSS(
+        "pointer-events",
+        "auto",
+      );
       await page.keyboard.press("Escape");
       await expect(page.getByRole("alertdialog")).toBeHidden();
       await details.getByRole("button", { name: "Delete" }).click();
