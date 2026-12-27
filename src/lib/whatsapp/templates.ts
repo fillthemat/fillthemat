@@ -38,12 +38,6 @@ export const WHATSAPP_UTILITY_TEMPLATES: Record<
   },
 };
 
-export function isWhatsAppUtilityTemplate(
-  name: string | null | undefined,
-): name is WhatsAppUtilityTemplateName {
-  return name != null && name in WHATSAPP_UTILITY_TEMPLATES;
-}
-
 /**
  * Local/log rendering of a template body, so the no-op transport shows the
  * would-be message in local dev.

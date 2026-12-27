@@ -18,6 +18,7 @@ import { whatsappOutboundQuotaExceeded } from "@/lib/security/limits";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { exportEndedTurns, startTurnTrace, type TurnReply } from "@/lib/tracing/turn-trace";
 import type { InboundWhatsAppMessage } from "./parse";
+import type { WhatsAppJob } from "./queue-store";
 import { confirmWhatsAppBooking } from "./booking";
 import {
   isAffirmativeConfirmation,
@@ -43,7 +44,6 @@ import {
   releaseWhatsAppJobClaim,
   rescheduleJob,
   startJobExecution,
-  type WhatsAppJob,
 } from "./jobs";
 import { leadConsentBody } from "./lead-consent-text";
 import { answerWhatsAppLeadRequest, getPendingLeadRequestId } from "./lead-requests";

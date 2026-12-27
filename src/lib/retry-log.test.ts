@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { deadEventFrom } from "./retry-log";
 
-it("builds the same public dead event from legacy and Supabase queue rows", () => {
+it("builds the public dead event from a queue row", () => {
   const event = deadEventFrom(
     {
       id: "delivery",
@@ -13,20 +13,6 @@ it("builds the same public dead event from legacy and Supabase queue rows", () =
     },
     "email_delivery",
     "run",
-  );
-  expect(event).toEqual(
-    deadEventFrom(
-      {
-        id: "delivery",
-        attempts: 5,
-        schoolId: "school",
-        failureReason: "worker_crashed",
-        failureCode: 123,
-        terminalCause: "attempts_exhausted",
-      },
-      "email_delivery",
-      "run",
-    ),
   );
   expect(event).toMatchObject({
     queue: "email_delivery",

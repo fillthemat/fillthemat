@@ -66,11 +66,9 @@ beforeAll(async () => {
   school = a.school;
   foreignClient = b.client;
   foreignSchool = b.school;
-  const created = await insertOffering(client, school, {
-    ...input,
-    waiverNotes: "Preserve waiver",
-  });
+  const created = await insertOffering(client, school, input);
   offeringId = requireRow(created.values?.id, "offering");
+  await sql`UPDATE public.trial_offerings SET waiver_notes = 'Preserve waiver' WHERE id = ${offeringId}`;
   const { data, error } = await client
     .from("trial_windows")
     .insert({

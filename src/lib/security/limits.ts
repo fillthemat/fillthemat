@@ -2,13 +2,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export const MAX_BOOKINGS_PER_EMAIL_PER_DAY = 6;
 export const MAX_OUTBOUND_RECIPIENTS_PER_DAY = 12;
-export {
-  MAX_CHAT_MESSAGES_PER_CONVERSATION,
-  MAX_USER_MESSAGE_CHARS,
-  MAX_REQUEST_BYTES,
-  MAX_AGENT_STEPS,
-  requestBodyTooLarge,
-} from "./request-limits";
 
 // WhatsApp budgets are distinct from the email delivery budget.
 export const MAX_WHATSAPP_OUTBOUND_PER_WA_ID_PER_DAY = 12;

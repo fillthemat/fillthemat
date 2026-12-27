@@ -3,17 +3,11 @@
 import { startOAuth } from "@/lib/auth/start-oauth";
 import { cn } from "@/lib/utils";
 
-export function ContinueWithFacebook({
-  next = "/dashboard",
-  className,
-}: {
-  next?: string;
-  className?: string;
-}) {
+export function ContinueWithFacebook({ className }: { className?: string }) {
   return (
     <button
       type="button"
-      onClick={() => startOAuth("facebook", next)}
+      onClick={() => startOAuth("facebook", "/dashboard")}
       className={cn(
         "inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-foreground px-6 text-sm font-semibold text-background transition-colors hover:bg-foreground/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none",
         className,

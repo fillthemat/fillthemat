@@ -9,7 +9,7 @@ import {
   whatsappEmbeddedSignupConfigId,
   whatsappSignupConfigured,
 } from "@/lib/whatsapp/config";
-import { formatTimezone, serializeTimestamp } from "./format";
+import { formatTimezone } from "./format";
 import { loadFaqs, loadOfferings, loadWhatsAppConnection, loadWindows } from "./queries";
 import { SectionPicker } from "./section-picker";
 import { groupLabel, resolveSection, sectionHref, type SectionId, sectionMeta } from "./sections";
@@ -165,8 +165,7 @@ async function SectionContent({
           attire: offering.attire,
           expectations: offering.expectations,
           active: offering.active,
-          updatedAt: serializeTimestamp(offering.updated_at),
-          windowCount: windows.filter((window) => window.trial_offering_id === offering.id).length,
+          updatedAt: offering.updated_at,
           activeWindowCount: windows.filter(
             (window) => window.trial_offering_id === offering.id && window.active,
           ).length,
@@ -208,7 +207,7 @@ async function SectionContent({
           id: faq.id,
           question: faq.question,
           answer: faq.answer,
-          updatedAt: serializeTimestamp(faq.updated_at),
+          updatedAt: faq.updated_at,
         }))}
       />
     );

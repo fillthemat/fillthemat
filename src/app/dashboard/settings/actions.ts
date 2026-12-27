@@ -226,10 +226,7 @@ export async function createOfferingAction(
 ): Promise<SettingsFormState> {
   return run(async () => {
     const { school } = await requireSchool();
-    const parsed = offeringSchema.safeParse({
-      ...input,
-      waiverNotes: "",
-    });
+    const parsed = offeringSchema.safeParse(input);
     if (!parsed.success) {
       return errorState(
         "Check the highlighted fields and add the trial class again.",
@@ -243,7 +240,6 @@ export async function createOfferingAction(
       maximumAge: parsed.data.maximumAge,
       attire: parsed.data.attire,
       expectations: parsed.data.expectations,
-      waiverNotes: parsed.data.waiverNotes,
     });
     if (result.status === "success") revalidateOwnerViews(school.slug);
     return result;
@@ -256,10 +252,7 @@ export async function updateOfferingAction(
   return run(async () => {
     const { school } = await requireSchool();
     const identity = updateOfferingSchema.safeParse(input);
-    const parsed = offeringSchema.safeParse({
-      ...input,
-      waiverNotes: "",
-    });
+    const parsed = offeringSchema.safeParse(input);
     if (!identity.success || !parsed.success) {
       return errorState("Check the highlighted fields and save again.", {
         ...(identity.success ? {} : fieldErrorsFrom(identity.error)),

@@ -62,7 +62,3 @@ export function formatTimezone(timezone: string): string {
 export function nullToEmpty(value: string | number | null | undefined): string {
   return value == null ? "" : String(value);
 }
-
-export function serializeTimestamp(value: Date | string): string {
-  return typeof value === "string" ? value : value.toISOString();
-}
