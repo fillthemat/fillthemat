@@ -1,5 +1,5 @@
 /**
- * Fillthemat-owned shared WhatsApp utility templates (decision G).
+ * Fillthemat-owned shared WhatsApp utility templates.
  *
  * Templates live on each school's WhatsApp Business Account, so signup creates
  * them there (`template-provisioning.ts`). `body` is the exact copy submitted to

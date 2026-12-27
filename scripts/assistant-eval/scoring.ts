@@ -63,27 +63,15 @@ export function scoreIntents(
   ];
 }
 
-function canonicalTool(name: string): string {
-  return (
-    (
-      {
-        list_trial_slots: "list_trial_occurrences",
-        capture_lead: "request_contact",
-      } as Record<string, string>
-    )[name] ?? name
-  );
-}
-
 export function scoreToolCalls(expected: ToolExpectations, calls: string[]): Score[] {
-  calls = calls.map(canonicalTool);
   return [
     ...expected.called.map((name) => ({
-      name: `tool:${canonicalTool(name)}:called`,
-      value: Number(calls.includes(canonicalTool(name))),
+      name: `tool:${name}:called`,
+      value: Number(calls.includes(name)),
     })),
     ...expected.notCalled.map((name) => ({
-      name: `tool:${canonicalTool(name)}:not-called`,
-      value: Number(!calls.includes(canonicalTool(name))),
+      name: `tool:${name}:not-called`,
+      value: Number(!calls.includes(name)),
     })),
   ];
 }

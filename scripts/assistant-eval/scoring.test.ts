@@ -68,14 +68,6 @@ describe("tool-call scoring", () => {
       { name: "tool:prepare_booking:not-called", value: 0 },
     ]);
   });
-  it("accepts the glossary tool renames without hiding unrelated calls", () => {
-    expect(
-      scoreToolCalls({ called: ["request_contact"], notCalled: ["prepare_booking"] }, [
-        "list_trial_slots",
-        "capture_lead",
-      ]).map((s) => s.value),
-    ).toEqual([1, 1]);
-  });
 });
 
 describe("eval exports", () => {

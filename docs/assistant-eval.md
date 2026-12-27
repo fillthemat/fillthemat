@@ -38,35 +38,6 @@ gate.** These are requirement-based labels, not human-annotated production gold
 answers. Review failing judge comments and calibrate the rubric with a human;
 model judgments are not guaranteed ground truth.
 
-## Recorded baseline
-
-The completed old-assistant baseline (commit `e76e0cc`, October 9, 2026) is
-**`spec-92-baseline-e76e0cc-paced-20261009`**, experiment ID
-`1cdaf02e-bb96-4d19-b337-46cdf7bb5fe6`.
-[View the experiment in Langfuse](https://us.cloud.langfuse.com/project/cmuvyfd3403hqad0cggv1s062/datasets/cmv1sgos605i4ad0ketqpen68/runs/1cdaf02e-bb96-4d19-b337-46cdf7bb5fe6).
-Both assistant and judge used `google/gemini-2.5-flash`, paced at 20 seconds/request.
-All 12 cases completed and every deterministic tool/intent check passed. The
-draft reply judge failed three cases:
-
-- `explicit-contact`: promised school contact before platform consent.
-- `no-open-occurrences`: offered no alternative next step.
-- `chosen-occurrence-missing-name`: did not ask for the participant's name.
-
-Self-comparison of the saved report exits 0. This is a complete baseline with
-existing failures, not an all-passing release gate. It predates the separate
-judge evaluator tracing described below. The private local report is
-`spec-92-baseline.json` in the session's OpenCode temporary directory;
-preserve it outside Git for later comparisons (temporary storage is not archival).
-
-## Every-turn prompt gate (#98)
-
-The baseline **`spec-92-baseline-e76e0cc-paced-20261009`** compared with
-**`issue-98-every-turn-prompt-v2`**, experiment
-`acc3ea5e-3861-430d-b246-1bf638f5584e`, using the same assistant and judge model
-`google/gemini-2.5-flash`: **compare exit 0, zero regressions**.
-`explicit-contact` and `chosen-occurrence-missing-name` failed their reply rules
-in both runs; both failures pre-exist in the baseline.
-
 ## Seed and run
 
 Run from the checkout containing this runner. Load production Langfuse keys and
@@ -135,9 +106,7 @@ masked replies, provenance hashes and actual tool names. Keep reports private an
 outside Git. Langfuse's experiment comparison UI also shows each item and score.
 `compare` exits **1** for any lowered or missing per-case score and **0** for no
 regressions. It rejects different model IDs, judge models, judge rubric hashes,
-or dataset hashes. Missing cases/metrics cannot be averaged away. Renames
-`list_trial_slots` → `list_trial_occurrences` and `capture_lead` → `request_contact`
-are treated as equivalent only for the call score; raw calls remain visible.
+or dataset hashes. Missing cases/metrics cannot be averaged away.
 
 Since trial offerings and open trial occurrences moved into the instructions,
 the assistant has no listing tools: `eligible-age`, `ineligible-age` and
@@ -183,78 +152,3 @@ bun run lint
 
 Tests exercise actual `completedReply` with a scripted AI SDK model plus the
 public scoring/comparison seams, without credentials or network.
-
-## Tool-name replay check (#99)
-
-`scripts/assistant-replay-check.ts` sends a JSON-round-tripped saved web-chat
-history containing **both** `tool-list_trial_slots` and `tool-capture_lead` to
-the real Gateway `google/gemini-2.5-flash` model. It exercises `completedReply`
-and the actual web-chat `streamedReply` path, checks a completed nonempty reply,
-and records the model-boundary history names and registered names. Calls are
-paced at 40 seconds; the script never uses the scripted local fallback.
-
-```bash
-bun --no-env-file --env-file=/path/to/main/.env.production.local \
-  --env-file=/path/to/main/.env.local scripts/assistant-replay-check.ts \
-  /path/to/private/replay.json
-```
-
-Keep the report private, as with eval reports. The matching offline regression
-test retains the old saved names rather than rewriting the fixture.
-
-**October 9, 2026 outcome:** both completed and streamed replies succeeded with
-only the four current names registered; both legacy tool results reached the
-Gateway model unchanged. No compatibility aliases are needed. AI SDK 7.0.128's
-agent stream validation converts missing terminal tools to dynamic history
-parts. The model replied rather than erroring, but declined the requested recap;
-this probe establishes replay compatibility, not semantic reply quality (the
-fixed eval gate checks the latter). Private report: `issue-99-replay.json` in the
-session's OpenCode temporary directory.
-
-**#99 eval gate:** same assistant/judge model `google/gemini-2.5-flash`, candidate
-paced at `--interval-ms 40000`. Complete 12-case baseline experiment
-`spec-92-baseline-e76e0cc-paced-20261009` (`1cdaf02e-bb96-4d19-b337-46cdf7bb5fe6`)
-compared with `spec-92-issue-99-glossary-0a98541-20261009`
-(`8b6b1a60-d2ea-4564-b5a8-0fabc97e76f0`): **compare exit 0, no per-case
-regressions**. Private reports are `spec-92-baseline.json` and
-`issue-99-candidate.json` in the same OpenCode temporary directory. Every metric
-passed for ten cases; `explicit-contact` and `chosen-occurrence-missing-name`
-retain their baseline `reply-rules` failures (premature contact promise and not
-asking the participant's name). `no-open-occurrences` improved from a failing
-reply rule to passing. No prompt/description changes were made to fix existing
-baseline failures; this gate predates the separate prompt redesign (#98) recorded above.
-
-## Combined final gate (spec #92 review fixes)
-
-**October 10, 2026:** finished code tip `c3a3d17` (based on integration tip
-`f9fb166`) completed all 12 cases once with assistant and judge both
-`google/gemini-2.5-flash`, paced at **`--interval-ms 30000`**. Candidate
-**`spec-92-review-fixes-c3a3d17-20261010`**, experiment
-`bb784e16-92ac-42ff-ba5d-cda58a920082`, compared against
-**`spec-92-baseline-e76e0cc-paced-20261009`**: **compare exit 0, zero regressions**.
-[View the final experiment](https://us.cloud.langfuse.com/project/cmuvyfd3403hqad0cggv1s062/datasets/cmv1sgos605i4ad0ketqpen68/runs/bb784e16-92ac-42ff-ba5d-cda58a920082).
-Private reports: `spec-92-baseline.json` and `spec-92-review-final.json` in the
-session's OpenCode temporary directory. No retries or judge-flake overrides were needed.
-
-Every deterministic tool-call, Booking Intent, and Lead Request score passed in
-both runs. Per-case reply-rule comparison:
-
-| Case                             | Baseline | Final candidate     |
-| -------------------------------- | -------- | ------------------- |
-| `son-qualification`              | Pass     | Pass                |
-| `daughter-qualification`         | Pass     | Pass                |
-| `eligible-age`                   | Pass     | Pass                |
-| `recap`                          | Pass     | Pass                |
-| `chosen-occurrence-missing-name` | Fail     | Fail (pre-existing) |
-| `happy-booking`                  | Pass     | Pass                |
-| `ineligible-age`                 | Pass     | Pass                |
-| `no-open-occurrences`            | Fail     | Pass                |
-| `owner-injection`                | Pass     | Pass                |
-| `faq`                            | Pass     | Pass                |
-| `explicit-contact`               | Fail     | Pass                |
-| `unknown-price`                  | Pass     | Pass                |
-
-The remaining failure asks whether the prospect wants to book without first
-asking for the participant's name. It is present in the baseline, #98 gate,
-and final candidate, not a regression. Eleven cases now pass every metric;
-the no-regression gate does not claim the remaining case is fixed.
