@@ -1,5 +1,6 @@
 import { CalendarCheck } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { CancelBookingButton } from "@/components/dashboard/cancel-booking-button";
 import { EmptyPanel } from "@/components/dashboard/empty-panel";
 import {
@@ -38,17 +39,30 @@ function resolveStatus(value: unknown): "booked" | null {
   return value === "booked" ? "booked" : null;
 }
 
+function resolvePage(value: unknown): number {
+  return typeof value === "string" && /^[1-9]\d{0,4}$/.test(value) ? Number(value) : 1;
+}
+
 export default async function BookingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ filter?: string; status?: string }>;
+  searchParams: Promise<{ filter?: string; status?: string; page?: string }>;
 }) {
   const params = await searchParams;
   const { filter = "upcoming" } = params;
   const activeFilter = FILTERS.some((item) => item.id === filter) ? filter : "upcoming";
   const statusFilter = resolveStatus(params.status);
   const now = new Date();
-  const rows = await loadBookings(activeFilter, statusFilter, now);
+  const page = activeFilter === "upcoming" ? 1 : resolvePage(params.page);
+  const { bookings: rows, hasOlder } = await loadBookings(activeFilter, statusFilter, now, page);
+  const pageHref = (target: number) =>
+    `/dashboard/bookings?${new URLSearchParams({
+      filter: activeFilter,
+      ...(statusFilter ? { status: statusFilter } : {}),
+      ...(target > 1 ? { page: String(target) } : {}),
+    })}`;
+  // Marking attendance under the Booked only filter can empty a later page.
+  if (page > 1 && rows.length === 0) redirect(pageHref(1));
 
   const emptyLabel = statusFilter
     ? activeFilter === "upcoming"
@@ -214,6 +228,20 @@ export default async function BookingsPage({
           </div>
         </>
       )}
+      {page > 1 || hasOlder ? (
+        <nav aria-label="Booking pages" className="flex justify-center gap-2">
+          {page > 1 ? (
+            <Button asChild variant="outline">
+              <Link href={pageHref(page - 1)}>Newer bookings</Link>
+            </Button>
+          ) : null}
+          {hasOlder ? (
+            <Button asChild variant="outline">
+              <Link href={pageHref(page + 1)}>Older bookings</Link>
+            </Button>
+          ) : null}
+        </nav>
+      ) : null}
     </main>
   );
 }
