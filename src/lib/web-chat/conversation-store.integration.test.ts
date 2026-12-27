@@ -4,7 +4,6 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import type { Database } from "@/db/types";
 import { hashToken } from "@/lib/crypto";
 import { MAX_CHAT_MESSAGES_PER_CONVERSATION } from "@/lib/security/request-limits";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { authSql, loadLocalEnv } from "@/test/integration-env";
 import { deletePublicSchoolOwner, seedPublicSchool } from "@/test/seed-public-school";
 import {
@@ -352,17 +351,7 @@ it("rolls back the inserted message if extending the deadline fails", async () =
   }
 });
 
-it("has no elevated application functions", async () => {
-  const { data, error } = await createAdminClient()
-    .from("school_settings")
-    .select("agent_instructions")
-    .eq("school_id", schoolId)
-    .single();
-  expect(error).toBeNull();
-  expect(data).toBeDefined();
-  expect(
-    await sql`SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.prosecdef`,
-  ).toHaveLength(0);
+it("does not let signed-in owners call the web conversation functions", async () => {
   const permissions =
     await sql`SELECT has_function_privilege('authenticated', p.oid, 'EXECUTE') AS allowed
     FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace

@@ -40,14 +40,6 @@ export async function exportedSpans(): Promise<ReadableSpan[]> {
   return tracing.exporter.getFinishedSpans();
 }
 
-/**
- * The spans exported so far during the current test. Unlike `exportedSpans`,
- * this leaves spans that are still waiting in a batch unexported.
- */
-export function spansExportedSoFar(): ReadableSpan[] {
-  return [...tracing.exporter.getFinishedSpans()];
-}
-
 const OBSERVATION_METADATA = "langfuse.observation.metadata.";
 
 /** The span every other span in its trace descends from. */
@@ -121,25 +113,6 @@ export function failSpanExports() {
   undoAfterTest.push(() => {
     for (const spy of spies) spy.mockRestore();
   });
-}
-
-/**
- * Holds every span export until `release` is called, as if Langfuse were
- * slow to answer. `started` resolves once the first export has started.
- */
-export function holdSpanExports() {
-  const started = Promise.withResolvers<void>();
-  const released = Promise.withResolvers<void>();
-  const exportSpans = tracing.exporter.export.bind(tracing.exporter);
-  const spy = vi.spyOn(tracing.exporter, "export").mockImplementation((spans, done) => {
-    started.resolve();
-    void released.promise.then(() => exportSpans(spans, done));
-  });
-  undoAfterTest.push(() => {
-    released.resolve();
-    spy.mockRestore();
-  });
-  return { started: started.promise, release: () => released.resolve() };
 }
 
 beforeEach(async () => {

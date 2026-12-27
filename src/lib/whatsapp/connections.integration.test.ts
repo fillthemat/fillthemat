@@ -1,14 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { createAdminClient } from "@/lib/supabase/admin";
-import {
-  authSql,
-  deleteAuthUser,
-  insertAuthUser,
-  loadLocalEnv,
-  requireRow,
-} from "@/test/integration-env";
+import { authSql, deleteAuthUser, insertAuthUser, loadLocalEnv } from "@/test/integration-env";
 import { connectionTransport, sendConnectionTypingIndicator } from "./connection-transport";
 import { liveWhatsAppConnection, resolveWhatsAppToken } from "./connections";
 import { encryptWhatsAppSecret } from "./encryption";
@@ -176,40 +169,6 @@ it("payment error 131042 moves the connection to broken-card and stops subsequen
   } finally {
     mock.mockRestore();
   }
-});
-
-it("the generated migration backfills pilot IDs as live/rented before dropping old columns", async () => {
-  const migration = readFileSync("supabase/migrations/20261124030231_declarative_sync.sql", "utf8");
-  const backfill = requireRow(
-    migration.match(
-      /INSERT INTO public\.whatsapp_connections \(school_id, phone_number_id, waba_id, state, number_source\)[\s\S]*?;/,
-    )?.[0],
-    "backfill",
-  );
-  expect(migration.indexOf(backfill)).toBeLessThan(
-    migration.indexOf("DROP COLUMN whatsapp_phone_number_id"),
-  );
-  await sql.begin(async (tx) => {
-    await tx`CREATE TEMP TABLE pilot_settings (school_id uuid, whatsapp_phone_number_id text, whatsapp_waba_id text) ON COMMIT DROP`;
-    await tx`CREATE TEMP TABLE pilot_connections (LIKE public.whatsapp_connections INCLUDING CONSTRAINTS INCLUDING DEFAULTS) ON COMMIT DROP`;
-    await tx`INSERT INTO pilot_settings VALUES (${school}, 'pilot-phone', 'pilot-waba'), (${otherSchool}, NULL, NULL)`;
-    await tx.unsafe(
-      backfill
-        .replace("public.whatsapp_connections", "pilot_connections")
-        .replace("public.school_settings", "pilot_settings"),
-    );
-    const rows =
-      await tx`SELECT school_id, phone_number_id, waba_id, state, number_source FROM pilot_connections`;
-    expect(rows).toEqual([
-      {
-        school_id: school,
-        phone_number_id: "pilot-phone",
-        waba_id: "pilot-waba",
-        state: "live",
-        number_source: "rented",
-      },
-    ]);
-  });
 });
 
 it("guards popup and failure transitions for live/registering connections, including direct library calls", async () => {

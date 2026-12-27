@@ -1,7 +1,7 @@
 import type { UIMessage } from "ai";
 import { kidsOffering, openSlotId } from "./assistant-context";
 
-/** Persisted pre-rename web-chat tool parts, not rewritten to current names. */
+/** A saved web chat from before the listing tools were removed in #296. */
 export function legacyAssistantHistory(): UIMessage[] {
   return [
     {
@@ -14,7 +14,17 @@ export function legacyAssistantHistory(): UIMessage[] {
       role: "assistant",
       parts: [
         {
-          type: "tool-list_trial_slots",
+          type: "tool-list_trial_offerings",
+          toolCallId: "legacy-offerings",
+          state: "output-available",
+          input: { participantAge: 5 },
+          output: {
+            noMatch: false,
+            offerings: [{ id: kidsOffering.id, name: "Kids BJJ", minimumAge: 5, maximumAge: 12 }],
+          },
+        },
+        {
+          type: "tool-list_trial_occurrences",
           toolCallId: "legacy-occurrences",
           state: "output-available",
           input: { offeringId: kidsOffering.id },
@@ -43,7 +53,7 @@ export function legacyAssistantHistory(): UIMessage[] {
       role: "assistant",
       parts: [
         {
-          type: "tool-capture_lead",
+          type: "tool-request_contact",
           toolCallId: "legacy-contact",
           state: "output-available",
           input: {

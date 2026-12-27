@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signIn } from "./sign-in";
 
 /** Stands in for Cloudflare's widget: each render or reset issues a new token. */
 const TURNSTILE_STUB = `
@@ -16,11 +17,7 @@ const TURNSTILE_STUB = `
 test("a refused contact request says why, retries with a new token and sends once", async ({
   page,
 }) => {
-  await page.goto("/sign-in");
-  const form = page.locator("form", { hasText: "Local email auth" });
-  test.skip((await form.count()) === 0, "Local email auth is disabled");
-  await form.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL(/\/dashboard/);
+  await signIn(page);
 
   await page.route("https://challenges.cloudflare.com/turnstile/**", (route) => {
     const onload = new URL(route.request().url()).searchParams.get("onload");

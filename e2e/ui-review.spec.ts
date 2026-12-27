@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { SECTION_IDS, sectionHref } from "../src/app/dashboard/settings/sections";
+import { signIn } from "./sign-in";
 
 /**
  * Renders every page at phone and desktop widths so a UI change is judged by
@@ -44,16 +45,6 @@ const OWNER_PAGES = [
 const MOBILE_TAP_HEIGHT = 44;
 
 type LayoutFaults = { overflow: string[]; shortControls: string[] };
-
-async function signIn(page: Page) {
-  await page.goto("/sign-in");
-  const form = page.locator("form", { hasText: "Local email auth" });
-  if ((await form.count()) === 0) {
-    test.skip(true, "Local email auth is disabled (NEXT_PUBLIC_DEV_AUTH)");
-  }
-  await form.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL(/\/dashboard/);
-}
 
 function layoutFaults(page: Page, checkTapHeight: boolean): Promise<LayoutFaults> {
   return page.evaluate(

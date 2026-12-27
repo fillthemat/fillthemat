@@ -19,11 +19,13 @@ describe("createRateLimiter", () => {
     expect(consume(policy, "1.1.1.1")).toMatchObject({ ok: true, remaining: 2 });
   });
 
-  it("stays bounded under many distinct clients", () => {
+  it("forgets the oldest client once 10,000 are tracked, so memory stays bounded", () => {
     const consume = createRateLimiter(() => 0);
-    for (let i = 0; i < 20_000; i++) consume(policy, `client-${i}`);
-    // The newest client still gets a fresh window.
-    expect(consume(policy, "client-19999")).toMatchObject({ ok: true, remaining: 1 });
+    for (let i = 0; i < 3; i++) consume(policy, "oldest");
+    expect(consume(policy, "oldest").ok).toBe(false);
+    for (let i = 0; i < 10_000; i++) consume(policy, `client-${i}`);
+    expect(consume(policy, "client-9999")).toMatchObject({ ok: true, remaining: 1 });
+    expect(consume(policy, "oldest")).toMatchObject({ ok: true, remaining: 2 });
   });
 });
 
