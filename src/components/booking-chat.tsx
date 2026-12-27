@@ -124,7 +124,11 @@ export function BookingChat({
       };
       // History is reloaded from the server on refresh via GET; useChat starts empty
       // and the first send continues the server-canonical transcript.
-      setMessages(payload.messages);
+      // A message sent before the history arrived stays, after the older ones.
+      setMessages((current) => {
+        const shown = new Set(current.map((message) => message.id));
+        return [...payload.messages.filter((message) => !shown.has(message.id)), ...current];
+      });
       void payload;
     })();
   }, [resumeToken, slug, preview, setMessages]);

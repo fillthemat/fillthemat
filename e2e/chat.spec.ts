@@ -106,3 +106,49 @@ test("a failed message shows the wait, says it failed and can be sent again", as
   await expect(page.getByText("Yes, we do", { exact: true })).toBeVisible();
   await expect(page.getByRole("status")).toHaveCount(0);
 });
+
+test("a message sent before the history loads stays below it", async ({ page }) => {
+  await page.goto("/sign-in");
+  const form = page.locator("form", { hasText: "Local email auth" });
+  test.skip((await form.count()) === 0, "Local email auth is disabled");
+  await form.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL(/\/dashboard/);
+
+  const history = Promise.withResolvers<void>();
+  let sent: unknown;
+  await page.route("**/api/chat?**", async (route) => {
+    await history.promise;
+    const earlier = {
+      id: "old-reply",
+      role: "assistant",
+      parts: [{ type: "text", text: "Earlier conversation" }],
+    };
+    // The server may already have saved the new message when it reads history.
+    await route.fulfill({ json: { messages: [earlier, sent] } });
+  });
+  await page.route("**/api/chat", async (route) => {
+    sent = route.request().postDataJSON().message;
+    await route.fulfill({
+      contentType: "text/event-stream",
+      headers: { "x-vercel-ai-ui-message-stream": "v1" },
+      body: [
+        'data: {"type":"start","messageId":"reply"}',
+        'data: {"type":"text-start","id":"text-1"}',
+        'data: {"type":"text-delta","id":"text-1","delta":"Yes, we do"}',
+        'data: {"type":"text-end","id":"text-1"}',
+        'data: {"type":"finish","finishReason":"stop"}',
+        "data: [DONE]",
+        "",
+      ].join("\n\n"),
+    });
+  });
+  await page.goto("/s/openmat?preview=1");
+  await page.getByPlaceholder("Ask about classes or times").fill("Do you teach kids?");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Yes, we do", { exact: true })).toBeVisible();
+
+  history.resolve();
+  await expect(page.getByText("Earlier conversation", { exact: true })).toBeVisible();
+  await expect(page.getByText("Do you teach kids?", { exact: true })).toHaveCount(1);
+  await expect(page.getByText("Yes, we do", { exact: true })).toBeVisible();
+});
