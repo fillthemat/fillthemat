@@ -1,7 +1,7 @@
 import { lookup as dnsLookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import type { Fetcher } from "@/lib/fetcher";
-import { type ParsedPage, parsePage } from "./html";
+import { type ParsedPage, parsePage, sameSite } from "./html";
 
 export const MAX_PAGES = 6;
 const MAX_PAGE_BYTES = 1_500_000;
@@ -180,10 +180,6 @@ export async function fetchImage(
   if (!IMAGE_TYPES.test(mediaType)) throw new FetchSiteError("not_html");
   if (!document.complete) throw new FetchSiteError("unreachable");
   return { mediaType, data: Buffer.from(document.bytes).toString("base64") };
-}
-
-export function sameSite(a: URL, b: URL): boolean {
-  return a.hostname.replace(/^www\./, "") === b.hostname.replace(/^www\./, "");
 }
 
 function readable(value: string): string {

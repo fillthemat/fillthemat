@@ -1,6 +1,7 @@
 import { formatInTimeZone } from "date-fns-tz";
 import { z } from "zod";
-import { formatCountLabel, formatRate } from "@/app/dashboard/overview/format";
+import { formatRate } from "@/app/dashboard/overview/format";
+import { formatCount } from "@/app/dashboard/settings/format";
 import { sectionHref } from "@/app/dashboard/settings/sections";
 
 /**
@@ -75,7 +76,7 @@ export function chooseWeeklyFocus(report: WeeklyReport): WeeklyFocus {
   if (report.unbooked_leads > 0)
     return {
       id: "unbooked_leads",
-      title: `Follow up with ${formatCountLabel(report.unbooked_leads, "lead")} who ${report.unbooked_leads === 1 ? "hasn't" : "haven't"} booked`,
+      title: `Follow up with ${formatCount(report.unbooked_leads, "lead")} who ${report.unbooked_leads === 1 ? "hasn't" : "haven't"} booked`,
       detail:
         "They asked about a trial last week but haven't booked yet. A quick call or message today is the surest way to turn them into a booking.",
       path: "/dashboard/leads",
@@ -93,7 +94,7 @@ export function chooseWeeklyFocus(report: WeeklyReport): WeeklyFocus {
   if (week.unmarked > 0)
     return {
       id: "unmarked_attendance",
-      title: `Mark attendance for ${trialClasses(week.unmarked)}`,
+      title: `Mark attendance for ${formatCount(week.unmarked, "trial class", "trial classes")}`,
       detail: "Mark each one as showed or no-show so you know who to follow up with about joining.",
       path: "/dashboard/bookings?filter=past&status=booked",
     };
@@ -142,7 +143,7 @@ function biggestDropOff(week: FunnelCounts): WeeklyFocus | null {
       focus: {
         id: "chats_not_booking",
         title: "Chats aren't turning into bookings",
-        detail: `${formatCountLabel(week.bookings, "booking")} from ${formatCountLabel(chats, "chat")}. Read a few recent conversations and check your class times and trial details answer what families ask.`,
+        detail: `${formatCount(week.bookings, "booking")} from ${formatCount(chats, "chat")}. Read a few recent conversations and check your class times and trial details answer what families ask.`,
         path: sectionHref("offerings"),
       },
     },
@@ -152,10 +153,6 @@ function biggestDropOff(week: FunnelCounts): WeeklyFocus | null {
     .filter((step) => step.ready && step.rate < step.healthy)
     .sort((a, b) => a.rate / a.healthy - b.rate / b.healthy)[0];
   return worst ? { ...worst.focus } : null;
-}
-
-function trialClasses(count: number): string {
-  return `${count} ${count === 1 ? "trial class" : "trial classes"}`;
 }
 
 export function formatChange(current: number, previous: number): string {
@@ -184,13 +181,13 @@ export function ownerWeeklyReportEmail(
     `Leads: ${week.leads} (${formatChange(week.leads, previous.leads)})`,
     `Trial bookings made: ${week.bookings} (${formatChange(week.bookings, previous.bookings)})`,
     week.page_visits > 0
-      ? `Visit to booking: ${formatRate(week.converted_visits, week.page_visits)} (${week.converted_visits} of ${formatCountLabel(week.page_visits, "visit")} booked a trial)`
+      ? `Visit to booking: ${formatRate(week.converted_visits, week.page_visits)} (${week.converted_visits} of ${formatCount(week.page_visits, "visit")} booked a trial)`
       : null,
   ];
   const classes =
     week.trial_classes === 0
       ? "No trial classes were scheduled."
-      : `${trialClasses(week.trial_classes)} scheduled: ${week.attended} attended, ${formatCountLabel(week.no_shows, "no-show")}, ${week.cancelled} cancelled, ${week.unmarked} not marked yet`;
+      : `${formatCount(week.trial_classes, "trial class", "trial classes")} scheduled: ${week.attended} attended, ${formatCount(week.no_shows, "no-show")}, ${week.cancelled} cancelled, ${week.unmarked} not marked yet`;
 
   const text = `Here's how ${school.name} did on Fillthemat from ${range}.
 
@@ -212,7 +209,7 @@ You get this summary every Monday. To stop it, turn off the weekly report in Set
 Fillthemat`;
 
   return {
-    subject: `${school.name} last week: ${formatCountLabel(week.bookings, "trial booking")} from ${formatCountLabel(week.page_visits, "page visit")}`,
+    subject: `${school.name} last week: ${formatCount(week.bookings, "trial booking")} from ${formatCount(week.page_visits, "page visit")}`,
     text,
   };
 }

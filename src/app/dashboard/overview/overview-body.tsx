@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { publicSchoolUrl } from "@/lib/site-url";
 import { cn } from "@/lib/utils";
 import { markPreviewedAction, publishSchoolAction } from "../actions";
+import { formatCount } from "../settings/format";
 import { sectionHref } from "../settings/sections";
-import { formatBookingConversion, formatCountLabel } from "./format";
+import { formatBookingConversion } from "./format";
 import { loadOverviewMetrics } from "./queries";
 
 export async function OverviewBody({
@@ -264,7 +265,7 @@ export async function OverviewBody({
               System status
               {metrics.failed_emails > 0 ? (
                 <span className="ml-2 font-normal text-warning">
-                  {formatCountLabel(metrics.failed_emails, "email failure")}
+                  {formatCount(metrics.failed_emails, "email failure")}
                 </span>
               ) : null}
             </span>

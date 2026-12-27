@@ -9,7 +9,13 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { WebsiteScanField } from "@/components/website-scan-field";
 import { IDLE_STATE, type SettingsFormState } from "../form-state";
-import { DAY_NAMES, formatAgeRange, formatDuration, formatTimezone } from "../format";
+import {
+  DAY_NAMES,
+  formatAgeRange,
+  formatDuration,
+  formatMinutes,
+  formatTimezone,
+} from "../format";
 import { Badge, Callout, EmptyState } from "../ui/controls";
 import { SectionStatus } from "../ui/settings-form";
 import {
@@ -24,8 +30,7 @@ import { applyWebsiteImportAction, scanWebsiteAction } from "../website-import-a
 
 function formatStart(startTime: string): string {
   const [hour = 0, minute = 0] = startTime.split(":").map(Number);
-  const suffix = hour < 12 ? "AM" : "PM";
-  return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${suffix}`;
+  return formatMinutes(hour * 60 + minute);
 }
 
 function selectedCount(review: ImportReview): number {

@@ -48,13 +48,17 @@ function snapshotBlock(booking: EmailBooking): string {
     .join("\n");
 }
 
+function schoolContact(school: EmailSchool): string {
+  return `${school.phone ? `School phone: ${school.phone}` : ""}
+${school.notificationEmail ? `School email: ${school.notificationEmail}` : ""}`;
+}
+
 export function prospectConfirmationEmail(school: EmailSchool, booking: EmailBooking) {
   const text = `You're booked for a trial class at ${school.name}.
 
 ${snapshotBlock(booking)}
 
-${school.phone ? `School phone: ${school.phone}` : ""}
-${school.notificationEmail ? `School email: ${school.notificationEmail}` : ""}
+${schoolContact(school)}
 
 To cancel or reschedule, contact the school directly using the phone or email above. Do not reply to this message if it is unattended.
 
@@ -72,8 +76,7 @@ export function prospectReminderEmail(school: EmailSchool, booking: EmailBooking
 
 ${snapshotBlock(booking)}
 
-${school.phone ? `School phone: ${school.phone}` : ""}
-${school.notificationEmail ? `School email: ${school.notificationEmail}` : ""}
+${schoolContact(school)}
 
 Fillthemat`;
 
@@ -89,8 +92,7 @@ export function prospectCancellationEmail(school: EmailSchool, booking: EmailBoo
 ${snapshotBlock(booking)}
 
 If this is a surprise, contact the school.
-${school.phone ? `School phone: ${school.phone}` : ""}
-${school.notificationEmail ? `School email: ${school.notificationEmail}` : ""}
+${schoolContact(school)}
 
 Fillthemat`;
 

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { BookingConfirmationForm, type ConfirmationValues } from "./booking-confirmation-form";
 import { readLandingSessionToken } from "./landing-session";
 
-type Offering = {
+export type BookingOffering = {
   id: string;
   name: string;
   description: string | null;
@@ -46,7 +46,7 @@ export function BookingFlow({
   slug: string;
   schoolName: string;
   location: string | null;
-  offerings: Offering[];
+  offerings: BookingOffering[];
   proposedTrial?: ProposedTrial | null;
   /** A class the family picked on the page, preselected when nothing was proposed. */
   initialOfferingId?: string;
