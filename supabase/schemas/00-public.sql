@@ -16,6 +16,7 @@ CREATE TYPE public.email_kind AS ENUM (
 CREATE TYPE public.email_state AS ENUM ('pending', 'claimed', 'sent', 'failed', 'delivered', 'bounced', 'complained', 'dead');
 CREATE TYPE public.message_completion AS ENUM ('complete', 'streaming', 'aborted', 'error');
 CREATE TYPE public.whatsapp_booking_intent_state AS ENUM ('pending', 'confirmed', 'expired', 'superseded');
+CREATE TYPE public.whatsapp_lead_request_state AS ENUM ('pending', 'shared', 'declined', 'expired', 'superseded');
 CREATE TYPE public.whatsapp_delivery_state AS ENUM ('pending', 'claimed', 'sent', 'delivered', 'read', 'failed', 'dead');
 CREATE TYPE public.whatsapp_job_state AS ENUM ('pending', 'claimed', 'done', 'failed', 'dead');
 CREATE TYPE public.whatsapp_send_outcome AS ENUM ('accepted', 'unknown', 'rejected');

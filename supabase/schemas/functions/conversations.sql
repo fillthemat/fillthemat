@@ -28,6 +28,8 @@ LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $$
 BEGIN
     UPDATE public.whatsapp_booking_intents SET state = 'expired'
     WHERE conversation_id = NEW.id AND state = 'pending';
+    UPDATE public.whatsapp_lead_requests SET state = 'expired'
+    WHERE conversation_id = NEW.id AND state = 'pending';
     RETURN NEW;
 END;
 $$;
