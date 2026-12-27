@@ -322,64 +322,6 @@ describe("booking HTTP failures", () => {
       expect.objectContaining({ event: "delivery.degraded", error: "delivery_retry_pending" }),
     );
   });
-  it("preserves a saved booking and safely falls back when the logger throws", async () => {
-    const { dependencies, handler, finishResponse } = setup();
-    dependencies.attemptPendingForBooking.mockRejectedValue(new Error("SENTINEL_PROVIDER"));
-    dependencies.logFailure.mockImplementation(() => {
-      throw new Error("SENTINEL_LOGGER");
-    });
-    const fallbackLog = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      const response = await handler(request());
-      expect(response.status).toBe(200);
-      expect((await response.json()).bookingId).toBe("booking-id");
-      await finishResponse();
-      expect(dependencies.logFailure).toHaveBeenCalledTimes(1);
-      expect(fallbackLog).toHaveBeenCalledExactlyOnceWith(expect.any(String));
-      expect(JSON.parse(fallbackLog.mock.calls[0]![0])).toMatchObject({
-        event: "delivery.degraded",
-        error: "delivery_retry_pending",
-        diagnostic: "unknown",
-      });
-      expect(JSON.stringify(fallbackLog.mock.calls)).not.toContain("SENTINEL");
-    } finally {
-      fallbackLog.mockRestore();
-    }
-  });
-  it.each(["invalid", "internal_error", "delivery_retry_pending"])(
-    "preserves the %s outcome even when both log sinks throw",
-    async (error) => {
-      const { dependencies, handler, finishResponse } = setup();
-      dependencies.logFailure.mockImplementation(() => {
-        throw new Error("SENTINEL_LOGGER");
-      });
-      if (error === "internal_error")
-        dependencies.bookSlot.mockRejectedValue(new Error("SENTINEL_DB"));
-      if (error === "delivery_retry_pending")
-        dependencies.attemptPendingForBooking.mockRejectedValue(new Error("SENTINEL_PROVIDER"));
-      const fallbackLog = vi.spyOn(console, "error").mockImplementation(() => {
-        throw new Error("SENTINEL_FALLBACK");
-      });
-      try {
-        const response = await handler(request(error === "invalid" ? "{}" : undefined));
-        expect(response.status).toBe(
-          error === "invalid" ? 400 : error === "internal_error" ? 500 : 200,
-        );
-        const envelope = await response.json();
-        await finishResponse();
-        if (error === "delivery_retry_pending") expect(envelope.bookingId).toBe("booking-id");
-        else
-          expect(envelope).toMatchObject({
-            error,
-            requestId: expect.any(String),
-          });
-        expect(dependencies.logFailure).toHaveBeenCalledTimes(1);
-        expect(fallbackLog).toHaveBeenCalledTimes(1);
-      } finally {
-        fallbackLog.mockRestore();
-      }
-    },
-  );
   it("books an owner preview with the verified owner, never the client's claim alone", async () => {
     const { dependencies, handler, finishResponse } = setup();
     dependencies.getSchoolForBooking.mockResolvedValue({

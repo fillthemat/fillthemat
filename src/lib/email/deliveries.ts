@@ -70,17 +70,6 @@ async function renderDelivery(delivery: EmailDelivery) {
       attachments: [],
     };
   }
-  if (
-    ![
-      "prospect_confirmation",
-      "booking_reminder",
-      "booking_cancellation",
-      "owner_booking",
-      "owner_cancellation",
-      "owner_whatsapp_confirmation_failed",
-    ].includes(delivery.kind)
-  )
-    throw new InternalFailure("unknown_email_kind");
   if (!delivery.booking_id) throw new InternalFailure("missing_booking");
   const { data: row } = await client
     .from("bookings")

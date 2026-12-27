@@ -39,7 +39,6 @@ describe("school settings actions", () => {
     expect(mocks.from).toHaveBeenCalledWith("school_profiles");
     expect(mocks.update).toHaveBeenCalledWith({
       pricing: "Free trial",
-      updated_at: expect.any(String),
     });
     expect(mocks.eq).toHaveBeenCalledWith("school_id", "school-id");
     expect(result).toMatchObject({
@@ -73,7 +72,6 @@ describe("school settings actions", () => {
     expect(mocks.update).toHaveBeenCalledWith({
       logo_url: null,
       primary_color: "#123ABC",
-      updated_at: expect.any(String),
     });
     expect(result).toMatchObject({
       message: "Branding saved and live on your public page.",

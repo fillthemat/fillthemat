@@ -309,16 +309,14 @@ export async function processWhatsAppJob(
   let started = false;
   let schoolId: string | null = null;
   const start = async () => {
-    const execution = await startJobExecution(job, schoolId, dependencies.now());
+    const execution = await startJobExecution(job, schoolId);
     if (!execution) return false;
     job = execution;
     started = true;
     return true;
   };
   const done = async () =>
-    (await markJobDone(job, schoolId, dependencies.now()))
-      ? ("done" as const)
-      : ("deferred" as const);
+    (await markJobDone(job, schoolId)) ? ("done" as const) : ("deferred" as const);
   try {
     const resolved = await resolveInboundSchool(message);
     schoolId = resolved.resolved ? resolved.schoolId : null;
@@ -481,7 +479,7 @@ export async function drainWhatsAppJobs(
     let counted = false;
     try {
       if (opts.deadline && dependencies.now() >= opts.deadline) {
-        await releaseWhatsAppJobClaim(job, dependencies.now());
+        await releaseWhatsAppJobClaim(job);
         counts.deferred += 1;
         continue;
       }

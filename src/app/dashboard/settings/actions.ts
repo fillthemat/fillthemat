@@ -158,9 +158,7 @@ function updateSchoolSettings<T extends Record<string, string | null>>(
     if (!parsed.success) {
       return errorState(errorMessage, fieldErrorsFrom(parsed.error));
     }
-    const updates: Partial<Record<SettingsColumn, string | null>> & { updated_at: string } = {
-      updated_at: new Date().toISOString(),
-    };
+    const updates: Partial<Record<SettingsColumn, string | null>> = {};
     const values: Record<string, string> = {};
     for (const key in columns) {
       updates[columns[key]] = parsed.data[key] ?? null;
@@ -360,7 +358,7 @@ export async function deactivateWindowAction(
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("trial_windows")
-      .update({ active: false, updated_at: new Date().toISOString() })
+      .update({ active: false })
       .eq("id", parsed.data.id)
       .eq("school_id", school.id)
       .select("id")
