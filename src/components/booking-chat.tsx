@@ -42,7 +42,6 @@ function lastProposedTrial(messages: AssistantUIMessage[]): ProposedTrial | null
           offeringId: offering.id,
           slotId: slot.slotId,
           offeringName: offering.name,
-          whenLabel: `${slot.localDateLabel} at ${slot.localTimeLabel}`,
         };
       }
     }

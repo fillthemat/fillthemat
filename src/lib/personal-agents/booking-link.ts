@@ -173,24 +173,23 @@ export function resolveLinkedTrial(
     params: { class?: string; slot?: string; link?: string };
   },
   now = new Date(),
-): { offeringId: string; slotId: string; offeringName: string; whenLabel: string } | null {
+): { offeringId: string; slotId: string; offeringName: string } | null {
   const { class: offeringId, slot: slotId, link } = params;
   if (!offeringId || !slotId || !link) return null;
   if (!verifyBookingLink({ slug, offeringId, slotId, link }, now)) return null;
   const offering = catalog.offerings.find((row) => row.id === offeringId && row.active);
   if (!offering) return null;
-  const slot = listOpenSlots({
+  const open = listOpenSlots({
     offeringId,
     timezone,
     windows: catalog.windows,
     occurrences: catalog.occurrences,
     now,
-  }).find((row) => row.slotId === slotId);
-  if (!slot) return null;
+  }).some((row) => row.slotId === slotId);
+  if (!open) return null;
   return {
     offeringId,
     slotId,
     offeringName: offering.name,
-    whenLabel: `${slot.localDateLabel} at ${slot.localTimeLabel}`,
   };
 }
