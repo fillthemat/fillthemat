@@ -35,6 +35,8 @@ type Dependencies = {
   recipientQuotaExceeded: typeof recipientQuotaExceeded;
   bookSlot: typeof bookSlot;
   attemptPendingForBooking: typeof attemptPendingForBooking;
+  /** Runs work once the response is sent, without holding it up. */
+  runAfterResponse: (task: () => Promise<void>) => void;
   logFailure: (record: BookingFailure) => void;
 };
 
@@ -163,12 +165,20 @@ export function createBookingHandler(dependencies: Dependencies) {
       }
       if (!result.idempotent) {
         operation = "booking.confirmation_delivery";
+        const bookingId = result.booking.id;
+        // The transaction already committed and queued delivery. A failed
+        // attempt must not invite another booking; the worker retries.
+        const reportRetry = (error: unknown) => report("delivery_retry_pending", 200, error, true);
         try {
-          await dependencies.attemptPendingForBooking(result.booking.id);
+          dependencies.runAfterResponse(async () => {
+            try {
+              await dependencies.attemptPendingForBooking(bookingId);
+            } catch (error) {
+              reportRetry(error);
+            }
+          });
         } catch (error) {
-          // The transaction already committed and queued delivery. A failed
-          // inline attempt must not invite another booking; the worker retries.
-          report("delivery_retry_pending", 200, error, true);
+          reportRetry(error);
         }
       }
       return Response.json({

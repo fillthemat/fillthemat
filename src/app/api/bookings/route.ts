@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { attemptPendingForBooking } from "@/lib/email/deliveries";
 import { bookSlot, findBookingByIdempotencyKey } from "@/lib/schedule/book-slot";
 import { getSchoolForBooking } from "@/lib/schools/public";
@@ -13,6 +14,7 @@ export const POST = createBookingHandler({
   recipientQuotaExceeded,
   bookSlot,
   attemptPendingForBooking,
+  runAfterResponse: after,
   // One JSON argument lets Vercel's production-log reader parse request IDs.
   logFailure: (record) => console.error(JSON.stringify(record)),
 });

@@ -14,6 +14,11 @@ const request = vi.hoisted(() => ({ client: null as SupabaseClient<Database> | n
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => request.client }));
 vi.mock("@/lib/security/turnstile", () => ({ verifyTurnstile: async () => true }));
 vi.mock("server-only", () => ({}));
+// Next runs this work once the response is sent; there is no Next server here.
+const afterResponse = vi.hoisted(() => [] as (() => Promise<void>)[]);
+vi.mock("next/server", () => ({
+  after: (task: () => Promise<void>) => void afterResponse.push(task),
+}));
 
 loadLocalEnv();
 const sql = authSql();
@@ -112,7 +117,9 @@ async function post(as: SupabaseClient<Database>, payload: unknown) {
       body: JSON.stringify(payload),
     }),
   );
-  return { status: response.status, json: await response.json() };
+  const json = await response.json();
+  await Promise.all(afterResponse.splice(0).map((task) => task()));
+  return { status: response.status, json };
 }
 
 async function effects(bookingId: string) {
