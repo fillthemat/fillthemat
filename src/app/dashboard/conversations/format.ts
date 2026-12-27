@@ -45,6 +45,19 @@ function toolEvent(part: Part): string | undefined {
   return undefined;
 }
 
+/**
+ * A WhatsApp reply-button tap arrives as the button's id, such as
+ * `confirm_booking:<intent id>`, and is stored that way so the worker can act on
+ * it. Show the owner the button the family tapped instead of the raw id. The
+ * titles match the buttons built in supabase/schemas/functions/whatsapp-turns.sql.
+ */
+function buttonTapLabel(text: string): string | undefined {
+  const id = text.trim();
+  if (/^confirm_booking:/.test(id)) return "Tapped “Confirm booking”";
+  if (id === "choose_another_time") return "Tapped “Choose another time”";
+  return undefined;
+}
+
 export function transcriptItems(messages: StoredMessage[]): TranscriptItem[] {
   const items: TranscriptItem[] = [];
   for (const message of messages) {
@@ -52,7 +65,7 @@ export function transcriptItems(messages: StoredMessage[]): TranscriptItem[] {
     const speaker = message.role === "user" ? "prospect" : "assistant";
     let text = "";
     const flush = (index: number) => {
-      const trimmed = text.trim();
+      const trimmed = speaker === "prospect" ? (buttonTapLabel(text) ?? text.trim()) : text.trim();
       if (trimmed)
         items.push({ kind: "message", key: `${message.id}:${index}`, speaker, text: trimmed });
       text = "";
@@ -78,11 +91,12 @@ export function transcriptItems(messages: StoredMessage[]): TranscriptItem[] {
 
 /** The first line of a message's text, for the inbox list. */
 export function messagePreview(parts: unknown, maxLength = 140): string {
-  const text = asParts(parts)
+  let text = asParts(parts)
     .map((part) => (part.type === "text" && typeof part.text === "string" ? part.text : ""))
     .join("")
     .replace(/\s+/g, " ")
     .trim();
+  text = buttonTapLabel(text) ?? text;
   if (text.length <= maxLength) return text;
   return `${text.slice(0, maxLength - 1).trimEnd()}…`;
 }
