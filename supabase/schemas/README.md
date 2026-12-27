@@ -135,6 +135,10 @@ is blank. SQL callers can compose it in an outer
 transaction. Application access, CAPTCHA and recipient limits stay before the RPC;
 the route attempts delivery only after the RPC commits.
 
+Book Trial and Lead Request find an existing contact by email, or by phone when no
+email is given. A phone match only considers contacts without an email, so people
+who share a phone keep separate contacts and never change each other's details.
+
 WhatsApp composes `create_lead` inside `commit_whatsapp_turn`, so the inbound
 replay marker, lead, owner email, event, assistant message and WhatsApp reply
 outbox commit together. No legacy adapter or public/legacy identity bridge remains.

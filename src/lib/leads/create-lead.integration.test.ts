@@ -120,6 +120,24 @@ it("reuses WhatsApp phone contacts and stable pseudo-sessions", async () => {
   expect(events[0]?.metadata).toEqual({ channel: "whatsapp", hasOffering: false });
 });
 
+it("keeps separate contacts for people who share a phone number", async () => {
+  const lead = (name: string, email: string | null) =>
+    createLead({ ...input, contact: { name, email, phone: "555-shared" } });
+  const phoneOnly = await lead("Phone only", null);
+  const first = await lead("Parent one", "one@local.test");
+  const second = await lead("Parent two", "two@local.test");
+  const phoneOnlyAgain = await lead("Phone only again", null);
+  expect(phoneOnlyAgain.contact_id).toBe(phoneOnly.contact_id);
+  expect(
+    await sql`SELECT id, name, email FROM public.contacts
+      WHERE school_id = ${schoolId} AND phone = '555-shared' ORDER BY name`,
+  ).toEqual([
+    { id: first.contact_id, name: "Parent one", email: "one@local.test" },
+    { id: second.contact_id, name: "Parent two", email: "two@local.test" },
+    { id: phoneOnly.contact_id, name: "Phone only again", email: null },
+  ]);
+});
+
 it("rejects unpublished schools, missing/cross-school sessions and cross-school offerings without contact effects", async () => {
   const contact = { name: "Rejected", email: "rejected@local.test", phone: "rejected" };
   await expect(

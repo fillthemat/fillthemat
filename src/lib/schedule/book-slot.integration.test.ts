@@ -226,6 +226,57 @@ it("links web chat, serializes concurrent replays, and rolls back duplicate part
   expect(preserved?.contact_id).toBe(result.booking.contactId);
 });
 
+it("books people who share a phone number without merging or changing their contacts", async () => {
+  const [window] =
+    await sql`INSERT INTO public.trial_windows (school_id, trial_offering_id, day_of_week, start_minute, duration_minutes, capacity)
+      VALUES (${schoolId}, ${offeringId}, 4, 960, 60, 10) RETURNING id`;
+  const [slot] = listOpenSlots({
+    offeringId,
+    timezone: "America/New_York",
+    now,
+    occurrences: [],
+    windows: [
+      {
+        id: requireRow(window, "shared window").id,
+        trialOfferingId: offeringId,
+        dayOfWeek: 4,
+        startMinute: 960,
+        durationMinutes: 60,
+        capacity: 10,
+        active: true,
+        label: null,
+      },
+    ],
+  });
+  const phone = "555-shared";
+  const book = async (name: string, email: string | null, student: string) => {
+    const result = await bookSlot({
+      ...input,
+      slotId: requireRow(slot, "shared slot").slotId,
+      idempotencyKey: randomUUID(),
+      contact: { name, email, phone },
+      participant: { name: student, age: 10 },
+    });
+    if (!result.ok) throw new Error(result.code);
+    return result.booking;
+  };
+  const whatsapp = await book("WhatsApp", null, "First");
+  const parent = await book("Parent one", "one@local.test", "Second");
+  const otherParent = await book("Parent two", "two@local.test", "Third");
+  // Without an email, the phone finds only the contact that has no email.
+  const whatsappAgain = await book("WhatsApp again", null, "Fourth");
+  expect(whatsappAgain.contactId).toBe(whatsapp.contactId);
+  expect(otherParent.contactEmailSnapshot).toBe("two@local.test");
+  expect(
+    await sql`SELECT id, name, email FROM public.contacts
+      WHERE school_id = ${schoolId} AND phone = ${phone} ORDER BY name`,
+  ).toEqual([
+    { id: parent.contactId, name: "Parent one", email: "one@local.test" },
+    { id: otherParent.contactId, name: "Parent two", email: "two@local.test" },
+    { id: whatsapp.contactId, name: "WhatsApp again", email: null },
+  ]);
+});
+
 it("preserves expected validation failure codes without side effects", async () => {
   expect(await bookSlot({ ...input, slotId: "invalid" })).toEqual({
     ok: false,
