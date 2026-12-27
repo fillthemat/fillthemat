@@ -57,8 +57,10 @@ describe("booking email templates", () => {
   });
 
   for (const template of [ownerBookingEmail, ownerCancellationEmail]) {
-    it(`${template.name} preserves the current missing contact email output`, () => {
-      expect(template(school, { ...booking, contactEmailSnapshot: null })).toMatchSnapshot();
+    it(`${template.name} gives only the phone when there is no contact email`, () => {
+      expect(template(school, { ...booking, contactEmailSnapshot: null }).text).toContain(
+        "\nContact: Sam +1 555 987 6543\n",
+      );
     });
   }
 
@@ -80,6 +82,16 @@ describe("lead email template", () => {
         contact,
       ),
     ).toMatchSnapshot();
+  });
+
+  it("gives only the phone when there is no contact email", () => {
+    expect(
+      ownerLeadEmail(
+        school,
+        { participantName: "Alex", participantAge: 8, statedNeed: null },
+        { ...contact, email: null },
+      ).text,
+    ).toContain("\nContact: Sam +1 555 987 6543\n");
   });
 
   it("retains missing-detail fallbacks and includes age zero", () => {
