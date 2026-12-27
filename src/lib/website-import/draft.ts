@@ -174,10 +174,14 @@ function age(value: number | null): number | null {
 }
 
 function startTime(value: string): string | null {
-  const match = /^(\d{1,2}):(\d{2})/.exec(value.trim());
+  // The model is asked for 24-hour times but can copy "5:00 PM" from the page.
+  const match = /^(\d{1,2}):(\d{2})(?::\d{2})?\s*(?:([ap])\.?m\b\.?)?/i.exec(value.trim());
   if (!match) return null;
-  const hour = Number(match[1]);
+  let hour = Number(match[1]);
   const minute = Number(match[2]);
+  const meridiem = match[3]?.toLowerCase();
+  if (meridiem === "p" && hour < 12) hour += 12;
+  if (meridiem === "a" && hour === 12) hour = 0;
   if (hour > 23 || minute > 59) return null;
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }

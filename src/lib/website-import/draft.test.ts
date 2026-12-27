@@ -72,11 +72,39 @@ it("drops values that could not be saved", () => {
       attire: null,
       expectations: null,
       classTimes: [
-        { dayOfWeek: 2, startTime: "05:00", durationMinutes: 45 },
+        { dayOfWeek: 2, startTime: "17:00", durationMinutes: 45 },
         { dayOfWeek: 4, startTime: "17:30", durationMinutes: null },
       ],
     },
   ]);
+});
+
+it.each([
+  ["5:00 PM", "17:00"],
+  ["5:30pm", "17:30"],
+  ["5:00 p.m.", "17:00"],
+  ["12:15 PM", "12:15"],
+  ["12:00 AM", "00:00"],
+  ["9:00 am", "09:00"],
+  ["17:00 PM", "17:00"],
+  ["17:00:00", "17:00"],
+  ["9:05", "09:05"],
+])("reads the class time %s as %s", (startTime, expected) => {
+  const draft = sanitizeDraft({
+    ...EMPTY_DRAFT,
+    offerings: [
+      {
+        name: "Kids BJJ",
+        description: null,
+        minimumAge: null,
+        maximumAge: null,
+        attire: null,
+        expectations: null,
+        classTimes: [{ dayOfWeek: 2, startTime, durationMinutes: 45 }],
+      },
+    ],
+  });
+  expect(draft.offerings[0]?.classTimes[0]?.startTime).toBe(expected);
 });
 
 it("prefers the primary draft and fills gaps from the fallback", () => {
