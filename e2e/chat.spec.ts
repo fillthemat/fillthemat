@@ -60,3 +60,49 @@ test("the message-limit refusal is a notice and the next message can start afres
   await expect(page.getByText("The refused question", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("status")).toHaveCount(0);
 });
+
+test("a failed message shows the wait, says it failed and can be sent again", async ({ page }) => {
+  await page.goto("/sign-in");
+  const form = page.locator("form", { hasText: "Local email auth" });
+  test.skip((await form.count()) === 0, "Local email auth is disabled");
+  await form.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL(/\/dashboard/);
+
+  await page.route("**/api/chat?**", (route) => route.fulfill({ json: { messages: [] } }));
+  const release = Promise.withResolvers<void>();
+  let sends = 0;
+  await page.route("**/api/chat", async (route) => {
+    sends += 1;
+    if (sends === 1) {
+      await release.promise;
+      await route.fulfill({ status: 500, body: "" });
+      return;
+    }
+    await route.fulfill({
+      contentType: "text/event-stream",
+      headers: { "x-vercel-ai-ui-message-stream": "v1" },
+      body: [
+        'data: {"type":"start","messageId":"reply"}',
+        'data: {"type":"text-start","id":"text-1"}',
+        'data: {"type":"text-delta","id":"text-1","delta":"Yes, we do"}',
+        'data: {"type":"text-end","id":"text-1"}',
+        'data: {"type":"finish","finishReason":"stop"}',
+        "data: [DONE]",
+        "",
+      ].join("\n\n"),
+    });
+  });
+  await page.goto("/s/openmat?preview=1");
+  const input = page.getByPlaceholder("Ask about classes or times");
+  await input.fill("Do you teach kids?");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Typing", { exact: true })).toBeAttached();
+
+  release.resolve();
+  await expect(page.getByRole("status")).toContainText("Something went wrong");
+  await expect(page.getByText("Typing", { exact: true })).toHaveCount(0);
+  await input.fill("Do you teach kids?");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Yes, we do", { exact: true })).toBeVisible();
+  await expect(page.getByRole("status")).toHaveCount(0);
+});
