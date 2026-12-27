@@ -6,7 +6,8 @@ RETURNS trigger
 LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $$
 BEGIN
     IF current_user <> 'authenticated' OR NEW.status = OLD.status THEN RETURN NEW; END IF;
-    IF NEW.status IN ('showed', 'no_show') AND OLD.status IN ('booked', 'showed', 'no_show') THEN
+    IF NEW.status IN ('showed', 'no_show') AND OLD.status IN ('booked', 'showed', 'no_show')
+       AND OLD.start_at <= now() THEN
         RETURN NEW;
     END IF;
     IF NEW.status = 'cancelled' AND OLD.status = 'booked' AND OLD.start_at > now() THEN
