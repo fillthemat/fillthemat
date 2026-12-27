@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { attemptPendingForLead } from "@/lib/email/deliveries";
 import { createLead, ownerLeadQuotaExceeded } from "@/lib/leads/create-lead";
 import { getRequestIp } from "@/lib/request";
@@ -43,19 +44,20 @@ export async function POST(request: Request) {
     statedNeed: body.statedNeed,
   });
 
-  try {
-    await attemptPendingForLead(lead.id);
-  } catch (error) {
-    // The lead is saved and its owner email is queued, so the worker retries.
-    // An error here would invite the family to send a second lead.
-    console.error(
-      JSON.stringify({
-        event: "web_lead_email_attempt_failed",
-        leadId: lead.id,
-        schoolId: school.id,
-        error: error instanceof Error ? error.message : "unknown",
-      }),
-    );
-  }
+  after(async () => {
+    try {
+      await attemptPendingForLead(lead.id);
+    } catch (error) {
+      // The lead is saved and its owner email is queued, so the worker retries.
+      console.error(
+        JSON.stringify({
+          event: "web_lead_email_attempt_failed",
+          leadId: lead.id,
+          schoolId: school.id,
+          error: error instanceof Error ? error.message : "unknown",
+        }),
+      );
+    }
+  });
   return Response.json({ ok: true, leadId: lead.id });
 }

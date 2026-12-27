@@ -9,6 +9,10 @@ const dependencies = vi.hoisted(() => ({
   verifyTurnstile: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
+const afterResponse = vi.hoisted(() => [] as (() => Promise<void>)[]);
+vi.mock("next/server", () => ({
+  after: (task: () => Promise<void>) => void afterResponse.push(task),
+}));
 vi.mock("@/lib/email/deliveries", () => ({
   attemptPendingForLead: dependencies.attemptPendingForLead,
 }));
@@ -34,8 +38,13 @@ function post(body: string) {
   return POST(new Request("http://localhost/api/leads", { method: "POST", body }));
 }
 
+async function finishResponse() {
+  await Promise.all(afterResponse.splice(0).map((task) => task()));
+}
+
 beforeEach(() => {
   vi.resetAllMocks();
+  afterResponse.length = 0;
   dependencies.getPublicSchoolBySlug.mockResolvedValue({ id: "school-id" });
   dependencies.verifyTurnstile.mockResolvedValue(true);
   dependencies.ownerLeadQuotaExceeded.mockResolvedValue(false);
@@ -52,7 +61,7 @@ it("refuses malformed JSON as invalid", async () => {
   expect(dependencies.createLead).not.toHaveBeenCalled();
 });
 
-it("reports a saved lead as sent when the first owner email attempt fails", async () => {
+it("answers a saved lead before trying the owner email, and logs a failed attempt", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   dependencies.attemptPendingForLead.mockRejectedValue(new Error("email_down"));
 
@@ -60,6 +69,10 @@ it("reports a saved lead as sent when the first owner email attempt fails", asyn
 
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ ok: true, leadId: "lead-id" });
+  expect(dependencies.attemptPendingForLead).not.toHaveBeenCalled();
+
+  await finishResponse();
+  expect(dependencies.attemptPendingForLead).toHaveBeenCalledWith("lead-id");
   expect(JSON.parse(String(log.mock.calls[0]?.[0]))).toEqual({
     event: "web_lead_email_attempt_failed",
     leadId: "lead-id",
@@ -71,5 +84,6 @@ it("reports a saved lead as sent when the first owner email attempt fails", asyn
 it("still fails when the lead itself is not saved", async () => {
   dependencies.createLead.mockRejectedValue(new Error("database_down"));
   await expect(post(JSON.stringify(lead))).rejects.toThrow("database_down");
+  await finishResponse();
   expect(dependencies.attemptPendingForLead).not.toHaveBeenCalled();
 });
