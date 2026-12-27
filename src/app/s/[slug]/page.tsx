@@ -12,7 +12,7 @@ import { publicSchoolUrl } from "@/lib/site-url";
 import { plainBlocks } from "@/lib/text/plain-blocks";
 
 function ageLabel(min: number | null, max: number | null): string | null {
-  if (min != null && max != null) return `Ages ${min}–${max}`;
+  if (min != null && max != null) return min === max ? `Age ${min}` : `Ages ${min}–${max}`;
   if (min != null) return `Ages ${min}+`;
   if (max != null) return `Up to age ${max}`;
   return null;
