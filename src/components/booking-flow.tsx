@@ -1,7 +1,7 @@
 "use client";
 
-import { Turnstile } from "@marsidev/react-turnstile";
-import { useEffect, useState } from "react";
+import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+import { useEffect, useRef, useState } from "react";
 import { BookingConfirmationForm, type ConfirmationValues } from "./booking-confirmation-form";
 import { readLandingSessionToken } from "./landing-session";
 
@@ -201,14 +201,14 @@ export function BookingFlow({
           ))}
         </select>
       ) : null}
-      {noMatch ? (
+      {noMatch && !leadSent ? (
         <LeadForm
           slug={slug}
           offeringId={offeringId || undefined}
           onSent={() => setLeadSent(true)}
         />
       ) : null}
-      {leadSent ? <p>Thanks. The school will follow up.</p> : null}
+      {leadSent ? <p role="status">Thanks. The school will follow up.</p> : null}
       <input
         value={contactName}
         onChange={(event) => setContactName(event.target.value)}
@@ -243,6 +243,19 @@ export function BookingFlow({
   );
 }
 
+const LEAD_ERRORS: Record<string, string> = {
+  invalid: "Check your name, email and phone number, then try again.",
+  verification_failed: "Please complete the security check again, then retry.",
+  rate_limited: "The school has reached its limit for new requests. Contact the school directly.",
+};
+const LEAD_ERROR_FALLBACK =
+  "We couldn’t confirm that your details were sent. Try again, or contact the school directly.";
+
+async function leadError(response: Response): Promise<string> {
+  const body = (await response.json().catch(() => null)) as { error?: string } | null;
+  return LEAD_ERRORS[body?.error ?? ""] ?? LEAD_ERROR_FALLBACK;
+}
+
 function LeadForm({
   slug,
   offeringId,
@@ -257,24 +270,43 @@ function LeadForm({
   const [phone, setPhone] = useState("");
   const [need, setNeed] = useState("");
   const [token, setToken] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const turnstile = useRef<TurnstileInstance | undefined>(undefined);
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    const response = await fetch("/api/leads", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        schoolSlug: slug,
-        contact: { name, email, phone },
-        participantName: "",
-        statedNeed: need,
-        offeringId,
-        turnstileToken: token,
-        landingSessionToken: readLandingSessionToken(slug),
-      }),
-    });
-    if (response.ok) onSent();
+    setPending(true);
+    setError(null);
+    let failure: string | null = LEAD_ERROR_FALLBACK;
+    try {
+      const response = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          schoolSlug: slug,
+          contact: { name, email, phone },
+          participantName: "",
+          statedNeed: need,
+          offeringId,
+          turnstileToken: token,
+          landingSessionToken: readLandingSessionToken(slug),
+        }),
+      });
+      failure = response.ok ? null : await leadError(response);
+    } catch {
+      // The request never got an answer; the fallback message says so.
+    }
+    setPending(false);
+    if (failure === null) {
+      onSent();
+      return;
+    }
+    setError(failure);
+    // Each token verifies once, so a retry needs a new one.
+    setToken("");
+    turnstile.current?.reset();
   }
 
   return (
@@ -312,13 +344,26 @@ function LeadForm({
         aria-label="What are you looking for?"
         className="h-12 w-full rounded-xl border border-input bg-secondary px-4 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none md:text-sm"
       />
-      {siteKey ? <Turnstile siteKey={siteKey} onSuccess={setToken} /> : null}
+      {siteKey ? (
+        <Turnstile
+          ref={turnstile}
+          siteKey={siteKey}
+          onSuccess={setToken}
+          onExpire={() => setToken("")}
+          onError={() => setToken("")}
+        />
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-destructive">
+          {error}
+        </p>
+      ) : null}
       <button
         type="submit"
-        disabled={!token}
+        disabled={pending || !token}
         className="h-12 rounded-full bg-primary font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
       >
-        Contact me
+        {pending ? "Sending…" : "Contact me"}
       </button>
     </form>
   );
