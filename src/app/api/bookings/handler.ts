@@ -92,17 +92,7 @@ export function createBookingHandler(dependencies: Dependencies) {
           ? { deploymentId: process.env.VERCEL_DEPLOYMENT_ID }
           : {}),
       };
-      try {
-        dependencies.logFailure(record);
-      } catch {
-        // Retain the safe diagnostic if the configured sink fails. Neither sink
-        // may turn a committed booking (or an expected refusal) into a failure.
-        try {
-          console.error(JSON.stringify(record));
-        } catch {
-          // No functioning log sink remains; preserve the request outcome.
-        }
-      }
+      dependencies.logFailure(record);
     };
     const refuse = (error: string, status: number, exception?: unknown) => {
       report(error, status, exception);
