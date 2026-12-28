@@ -65,7 +65,7 @@ async function renderDelivery(delivery: EmailDelivery) {
           participantAge: lead.participant_age,
           statedNeed: lead.stated_need,
         },
-        { ...lead.contacts, email: lead.contacts.email ?? "" },
+        lead.contacts,
       ),
       attachments: [],
     };

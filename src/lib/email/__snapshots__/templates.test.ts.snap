@@ -49,50 +49,12 @@ Fillthemat",
 }
 `;
 
-exports[`booking email templates > ownerBookingEmail preserves the current missing contact email output 1`] = `
-{
-  "subject": "New trial booking: Alex",
-  "text": "A trial class was booked at River Dojo.
-
-Contact: Sam <null> +1 555 987 6543
-School: details below
-Offering: Kids karate
-Participant: Alex (age 8)
-When: Monday, November 9, 2026 at 10:00 AM (America/New_York)
-Where: 12 River Road
-What to know:
-Wear comfortable clothes.
-Arrive early.
-
-Fillthemat",
-}
-`;
-
 exports[`booking email templates > ownerCancellationEmail preserves the complete subject and body 1`] = `
 {
   "subject": "Trial cancelled: Alex",
   "text": "A trial class was cancelled at River Dojo.
 
-Contact: Sam <sam@example.com>
-School: details below
-Offering: Kids karate
-Participant: Alex (age 8)
-When: Monday, November 9, 2026 at 10:00 AM (America/New_York)
-Where: 12 River Road
-What to know:
-Wear comfortable clothes.
-Arrive early.
-
-Fillthemat",
-}
-`;
-
-exports[`booking email templates > ownerCancellationEmail preserves the current missing contact email output 1`] = `
-{
-  "subject": "Trial cancelled: Alex",
-  "text": "A trial class was cancelled at River Dojo.
-
-Contact: Sam <null>
+Contact: Sam <sam@example.com> +1 555 987 6543
 School: details below
 Offering: Kids karate
 Participant: Alex (age 8)

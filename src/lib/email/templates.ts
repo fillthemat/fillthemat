@@ -35,6 +35,19 @@ function formatWhen(booking: EmailBooking): string {
   )} (${booking.timezoneSnapshot})`;
 }
 
+/** Email is optional: WhatsApp bookings have only a phone number. */
+function contactLine(name: string, email: string | null, phone: string): string {
+  return `Contact: ${[name, email ? `<${email}>` : null, phone].filter(Boolean).join(" ")}`;
+}
+
+function bookingContactLine(booking: EmailBooking): string {
+  return contactLine(
+    booking.contactNameSnapshot,
+    booking.contactEmailSnapshot,
+    booking.contactPhoneSnapshot,
+  );
+}
+
 function snapshotBlock(booking: EmailBooking): string {
   return [
     `School: details below`,
@@ -105,7 +118,7 @@ Fillthemat`;
 export function ownerBookingEmail(school: EmailSchool, booking: EmailBooking) {
   const text = `A trial class was booked at ${school.name}.
 
-Contact: ${booking.contactNameSnapshot} <${booking.contactEmailSnapshot}> ${booking.contactPhoneSnapshot}
+${bookingContactLine(booking)}
 ${snapshotBlock(booking)}
 
 Fillthemat`;
@@ -118,7 +131,7 @@ Fillthemat`;
 export function ownerCancellationEmail(school: EmailSchool, booking: EmailBooking) {
   const text = `A trial class was cancelled at ${school.name}.
 
-Contact: ${booking.contactNameSnapshot} <${booking.contactEmailSnapshot}>
+${bookingContactLine(booking)}
 ${snapshotBlock(booking)}
 
 Fillthemat`;
@@ -147,13 +160,13 @@ export function ownerLeadEmail(
   lead: EmailLead,
   contact: {
     name: string;
-    email: string;
+    email: string | null;
     phone: string;
   },
 ) {
   const text = `A prospect asked to be contacted because they could not book a trial at ${school.name}.
 
-Contact: ${contact.name} <${contact.email}> ${contact.phone}
+${contactLine(contact.name, contact.email, contact.phone)}
 Participant: ${lead.participantName ?? "n/a"}${lead.participantAge != null ? ` (age ${lead.participantAge})` : ""}
 Need: ${lead.statedNeed ?? "n/a"}
 
