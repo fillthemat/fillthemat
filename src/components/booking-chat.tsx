@@ -10,17 +10,8 @@ import {
   CHAT_FAILED_NOTICE,
   CONVERSATION_LIMIT_NOTICE,
 } from "@/lib/chat/protocol";
-import { BookingFlow, type ProposedTrial } from "./booking-flow";
+import { BookingFlow, type BookingOffering, type ProposedTrial } from "./booking-flow";
 import { readConversationToken } from "./browser-token";
-
-type Offering = {
-  id: string;
-  name: string;
-  description: string | null;
-  minimumAge: number | null;
-  maximumAge: number | null;
-  active: boolean;
-};
 
 function isRefusal(error: Error | undefined, code: string): boolean {
   if (!APICallError.isInstance(error) || error.statusCode !== 429) return false;
@@ -75,7 +66,7 @@ export function BookingChat({
   slug: string;
   schoolName: string;
   location: string | null;
-  offerings: Offering[];
+  offerings: BookingOffering[];
   welcomeMessage: string | null;
   preview?: boolean;
   /** Set when a family tapped Book on a class card: open booking with it chosen. */

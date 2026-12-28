@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getPublicSchoolBySlug,
-  getSchoolBySlug,
   getSchoolForBooking,
   getSchoolForLandingAccess,
   loadSchoolCatalog,
@@ -97,7 +96,7 @@ describe("booking access", () => {
 
 describe("school access", () => {
   it("loads public profile tables without carrying private school fields", async () => {
-    const result = await getSchoolBySlug("demo");
+    const result = await getSchoolForLandingAccess("demo", { preview: true });
     expect(result).toMatchObject({
       id: school.id,
       name: "Demo",

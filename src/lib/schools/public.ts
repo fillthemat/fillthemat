@@ -60,10 +60,6 @@ async function findSchool(
   };
 }
 
-export async function getSchoolBySlug(slug: string) {
-  return findSchool(slug, true);
-}
-
 export async function getSchoolForLandingAccess(slug: string, options?: { preview?: boolean }) {
   return findSchool(slug, options?.preview === true);
 }

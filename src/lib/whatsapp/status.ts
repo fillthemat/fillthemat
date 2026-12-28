@@ -1,3 +1,5 @@
+import { isRecord } from "./parse";
+
 export type InboundWhatsAppStatus = {
   status: "sent" | "delivered" | "read" | "failed";
   wamid: string;
@@ -10,10 +12,6 @@ export type InboundWhatsAppStatus = {
   callbackData?: string | null;
   phoneNumberId?: string | null;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function toTimestamp(value: unknown): number | null {
   const parsed =

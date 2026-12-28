@@ -342,20 +342,8 @@ function BookingActions({
     <div className={cn("flex flex-wrap items-center gap-1", className)}>
       {canAttend ? (
         <>
-          <form action={updateAttendanceAction}>
-            <input type="hidden" name="id" value={id} />
-            <input type="hidden" name="status" value="showed" />
-            <Button type="submit" variant="outline" size="sm">
-              Showed
-            </Button>
-          </form>
-          <form action={updateAttendanceAction}>
-            <input type="hidden" name="id" value={id} />
-            <input type="hidden" name="status" value="no_show" />
-            <Button type="submit" variant="outline" size="sm">
-              No-show
-            </Button>
-          </form>
+          <AttendanceButton id={id} status="showed" label="Showed" />
+          <AttendanceButton id={id} status="no_show" label="No-show" />
         </>
       ) : null}
       {canCancel ? <CancelBookingButton bookingId={id} /> : null}

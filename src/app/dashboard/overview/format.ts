@@ -39,7 +39,3 @@ export function formatRate(numerator: number, denominator: number): string {
   const rounded = Math.round((numerator / denominator) * 100 * 10) / 10;
   return Number.isInteger(rounded) ? `${rounded}%` : `${rounded.toFixed(1)}%`;
 }
-
-export function formatCountLabel(count: number, singular: string): string {
-  return `${count} ${count === 1 ? singular : `${singular}s`}`;
-}
