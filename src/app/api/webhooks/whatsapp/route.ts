@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "invalid" }, { status: 400 });
   }
 
-  // Enqueue-then-ack (decision D12): the webhook never runs the agent. Inbound
+  // Enqueue-then-ack: the webhook never runs the agent. Inbound
   // messages become `whatsapp_jobs` rows (idempotent by wamid) for the worker;
   // status callbacks are applied directly by `provider_id` (wamid). Ack 200 fast
   // for small/unknown events and best-effort statuses, but return 500 if inbound

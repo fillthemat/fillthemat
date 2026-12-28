@@ -51,6 +51,7 @@ jobs:
       CI: true
       LANGFUSE_BASE_URL: https://us.cloud.langfuse.com
       MODEL: ${{ inputs.model || 'google/gemini-2.5-flash' }}
+      DATASETS: spec-92 redteam
     steps:
       - name: Check secrets
         env:
@@ -88,10 +89,7 @@ jobs:
           LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
           AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
         run: |
-          datasets=spec-92
-          [ -f scripts/assistant-eval/redteam-cases.ts ] && datasets="$datasets redteam"
-          echo "DATASETS=$datasets" >> "$GITHUB_ENV"
-          for dataset in $datasets; do
+          for dataset in $DATASETS; do
             bun scripts/assistant-eval.ts seed --dataset "$dataset" > /dev/null
           done
 
@@ -131,8 +129,7 @@ jobs:
             echo "## $dataset" >> "$GITHUB_STEP_SUMMARY"
             if compare "$REPORTS/$dataset-candidate1.json"; then
               result="No regressions."
-            elif [ -f "$REPORTS/$dataset-candidate1.json" ] &&
-              grep -q confirmedRegressions scripts/assistant-eval/compare.ts; then
+            elif [ -f "$REPORTS/$dataset-candidate1.json" ]; then
               # Replies vary run to run: confirm with two more candidate runs and
               # fail only on regressions most of the three runs show.
               candidate 2 || status=1

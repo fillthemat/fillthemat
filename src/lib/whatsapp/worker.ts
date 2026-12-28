@@ -258,9 +258,9 @@ async function handleAssistantTurn(
  * the turn that sends the reply. Returns null for a refusal, which saves no
  * messages and is not traced as a Turn, even when a notice is sent.
  *
- * Deterministic confirmation path (addendum "Deterministic confirmation"): a
- * `confirm_booking:<id>` reply button, or an exact affirmative while a pending
- * intent exists, goes straight to the atomic confirmation RPC, not the assistant.
+ * Deterministic confirmation path: a `confirm_booking:<id>` reply button, or an
+ * exact affirmative while a pending intent exists, goes straight to the atomic
+ * confirmation RPC, not the assistant.
  */
 async function planReply(
   ctx: InboundContext,
@@ -295,8 +295,7 @@ async function planReply(
 
 /**
  * Claim-then-process one inbound job. The webhook never runs this — it only
- * enqueues — so the reply and outbound send happen here on the worker
- * (decision D12 / H).
+ * enqueues — so the reply and outbound send happen here on the worker.
  */
 export async function processWhatsAppJob(
   job: WhatsAppJob,
