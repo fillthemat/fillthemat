@@ -3,17 +3,11 @@
 import { startOAuth } from "@/lib/auth/start-oauth";
 import { cn } from "@/lib/utils";
 
-export function ContinueWithGoogle({
-  next = "/dashboard",
-  className,
-}: {
-  next?: string;
-  className?: string;
-}) {
+export function ContinueWithGoogle({ className }: { className?: string }) {
   return (
     <button
       type="button"
-      onClick={() => startOAuth("google", next)}
+      onClick={() => startOAuth("google", "/dashboard")}
       className={cn(
         "inline-flex h-12 items-center justify-center gap-2.5 rounded-full border border-input bg-secondary px-6 text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none",
         className,

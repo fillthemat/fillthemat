@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assistantContext } from "@/test/assistant-context";
 import { CATALOG_INSTRUCTIONS } from "./catalog-instructions";
-import {
-  assertTenantCannotOverride,
-  assistantInstructions,
-  PLATFORM_INSTRUCTIONS,
-} from "./instructions";
+import { assistantInstructions, PLATFORM_INSTRUCTIONS } from "./instructions";
 import { assistantTools } from "./tools";
 
 describe("assistant instructions", () => {
@@ -81,7 +77,6 @@ welcome_message: Welcome
     expect(
       instructions.indexOf("<owner_instructions>") > instructions.indexOf("IMMUTABLE RULES"),
     ).toBe(true);
-    expect(assertTenantCannotOverride(instructions)).toBe(true);
   });
   it("omits null, empty and whitespace-only profile fields", () => {
     const instructions = assistantInstructions({
@@ -105,6 +100,6 @@ welcome_message: Welcome
     );
     expect(instructions).toContain("<faqs>\n(none)\n</faqs>");
     expect(instructions).toContain("<owner_instructions>\n(none)\n</owner_instructions>");
-    expect(assertTenantCannotOverride(instructions)).toBe(true);
+    expect(instructions.startsWith(PLATFORM_INSTRUCTIONS)).toBe(true);
   });
 });

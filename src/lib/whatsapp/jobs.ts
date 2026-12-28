@@ -3,7 +3,6 @@ import { type RetryFailure, whatsappRetryDecision as retryDecision } from "@/lib
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { InboundWhatsAppMessage } from "./parse";
 import { jobFromRow, updateJobClaim, type WhatsAppJob } from "./queue-store";
-export type { WhatsAppJob } from "./queue-store";
 
 export async function enqueueInboundJobs(messages: InboundWhatsAppMessage[]): Promise<number> {
   let enqueued = 0;

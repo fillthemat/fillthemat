@@ -15,11 +15,3 @@ export function hashIp(ip: string): string {
 export function hashWaId(waId: string): string {
   return createHash("sha256").update(`wa:${waId}`).digest("hex");
 }
-
-export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
-
-export function normalizePersonName(name: string): string {
-  return name.trim().replace(/\s+/g, " ").toLowerCase();
-}

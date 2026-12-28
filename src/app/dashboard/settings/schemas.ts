@@ -125,7 +125,6 @@ export const offeringSchema = z
     maximumAge: ageField,
     attire: optional(LIMITS.offeringAttire, "Shorten the attire note."),
     expectations: optional(LIMITS.offeringExpectations, "Shorten what to expect a little."),
-    waiverNotes: optional(LIMITS.offeringWaiverNotes, "Shorten the waiver note."),
   })
   .refine(
     (value) =>
@@ -232,24 +231,3 @@ export const faqSchema = z.object({
     `Keep the answer under ${LIMITS.faqAnswer.toLocaleString("en-US")} characters.`,
   ),
 });
-
-export const OFFERING_EDITOR_FIELDS = [
-  "name",
-  "description",
-  "minimumAge",
-  "maximumAge",
-  "attire",
-  "expectations",
-] as const;
-
-export const FAQ_EDITOR_FIELDS = ["question", "answer"] as const;
-
-/** FormData -> plain object of trimmed strings, safe to hand to zod. */
-export function formValues(formData: FormData, fields: readonly string[]): Record<string, string> {
-  const values: Record<string, string> = {};
-  for (const field of fields) {
-    const raw = formData.get(field);
-    values[field] = typeof raw === "string" ? raw : "";
-  }
-  return values;
-}

@@ -37,7 +37,6 @@ export type OfferingItem = {
   attire: string | null;
   expectations: string | null;
   active: boolean;
-  windowCount: number;
   activeWindowCount: number;
   updatedAt: string;
 };
@@ -49,7 +48,6 @@ const BLANK = {
   maximumAge: "",
   attire: "",
   expectations: "",
-  waiverNotes: "",
 };
 
 type TimeDialog = { kind: "add"; offeringId: string } | { kind: "view"; windowId: string };
@@ -312,7 +310,6 @@ function OfferingForm({
           maximumAge: nullToEmpty(offering.maximumAge),
           attire: nullToEmpty(offering.attire),
           expectations: nullToEmpty(offering.expectations),
-          waiverNotes: "",
         }
       : BLANK,
     onSuccess,

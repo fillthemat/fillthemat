@@ -17,7 +17,6 @@ export type OfferingEditorInput = {
   maximumAge: number | null;
   attire: string | null;
   expectations: string | null;
-  waiverNotes?: string | null;
 };
 
 function offeringValues(row: Tables<"trial_offerings">): Record<string, string> {
@@ -58,7 +57,6 @@ export async function insertOffering(
     .insert({
       ...offeringInput(input),
       school_id: schoolId,
-      waiver_notes: input.waiverNotes ?? null,
     })
     .select()
     .single();
