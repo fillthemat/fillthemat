@@ -316,8 +316,10 @@ function BookingActions({
    */
   layout?: "row" | "card";
 }) {
-  const canAttend = status !== "cancelled";
-  const canCancel = status === "booked" && startAt > now;
+  // Once a class starts, attendance replaces Cancel. The database enforces the same split.
+  const started = startAt <= now;
+  const canAttend = status !== "cancelled" && started;
+  const canCancel = status === "booked" && !started;
   if (!canAttend && !canCancel) return null;
 
   if (layout === "card") {

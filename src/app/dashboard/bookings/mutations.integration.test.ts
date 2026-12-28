@@ -48,7 +48,8 @@ async function account() {
   return { client: supabase, school: row.id as string };
 }
 
-async function booking() {
+/** A class tomorrow, or one that started yesterday. */
+async function booking(started = false) {
   const id = randomUUID();
   const contact = requireRow(
     (
@@ -68,7 +69,7 @@ async function booking() {
     )[0],
     "participant",
   );
-  const start = new Date(Date.now() + 86_400_000 + ++sequence * 60_000);
+  const start = new Date(Date.now() + (started ? -1 : 1) * 86_400_000 + ++sequence * 60_000);
   const end = new Date(start.getTime() + 3_600_000);
   const occurrence = requireRow(
     (
@@ -171,7 +172,7 @@ describe("invoker booking mutations", () => {
   });
 
   it("records valid attendance changes but never lets another owner mutate bookings", async () => {
-    const created = await booking();
+    const created = await booking(true);
     expect(
       (
         await foreignClient.rpc("update_booking_attendance", {
@@ -212,6 +213,22 @@ describe("invoker booking mutations", () => {
         })
       ).error?.code,
     ).toBe("22023");
+  });
+
+  it("refuses attendance before the class starts, so the booking can still be cancelled", async () => {
+    const created = await booking();
+    for (const status of ["showed", "no_show"] as const) {
+      const rpc = await client.rpc("update_booking_attendance", {
+        p_booking_id: created.id,
+        p_status: status,
+      });
+      expect(rpc.error?.code).toBe("22023");
+      const direct = await client.from("bookings").update({ status }).eq("id", created.id);
+      expect(direct.error?.code).toBe("22023");
+    }
+    expect((await client.rpc("cancel_dashboard_booking", { p_booking_id: created.id })).data).toBe(
+      "cancelled",
+    );
   });
 
   it("does not allow direct event/outbox inserts or counter edits through the Data API", async () => {
