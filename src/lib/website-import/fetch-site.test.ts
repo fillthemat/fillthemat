@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   candidateLinks,
+  fetchPage,
   fetchSchoolSite,
   FetchSiteError,
   fetchSitemapLinks,
@@ -49,13 +50,22 @@ describe("isPublicAddress", () => {
     "fd00::1",
     "fe80::1",
     "::ffff:127.0.0.1",
+    "::ffff:7f00:1",
+    "::7f00:1",
+    "64:ff9b::a00:1",
+    "2002:a00:1::",
+    "240.0.0.1",
+    "not an address",
   ])("refuses %s", (address) => {
     expect(isPublicAddress(address)).toBe(false);
   });
 
-  it.each(["93.184.216.34", "2606:4700::1111", "172.32.0.1"])("allows %s", (address) => {
-    expect(isPublicAddress(address)).toBe(true);
-  });
+  it.each(["93.184.216.34", "2606:4700::1111", "172.32.0.1", "::ffff:5db8:d822"])(
+    "allows %s",
+    (address) => {
+      expect(isPublicAddress(address)).toBe(true);
+    },
+  );
 });
 
 describe("fetchSchoolSite", () => {
@@ -86,6 +96,17 @@ describe("fetchSchoolSite", () => {
       }),
     ).rejects.toEqual(new FetchSiteError("blocked_address"));
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("resolves each request once and fetches at those addresses, IPv4 first", async () => {
+    const lookup = vi.fn(async () => [
+      { address: "2606:4700::1111" },
+      { address: "93.184.216.34" },
+    ]);
+    const fetcher = vi.fn(async (_url: URL, _addresses: string[]) => html("<p>Dojo</p>"));
+    await fetchPage(new URL("https://tigerdojo.com/"), fetcher, lookup);
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(fetcher.mock.calls[0]?.[1]).toEqual(["93.184.216.34", "2606:4700::1111"]);
   });
 
   it("re-checks the address after a redirect", async () => {

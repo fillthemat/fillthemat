@@ -1,6 +1,6 @@
 import { lookup as dnsLookup } from "node:dns/promises";
-import { isIP } from "node:net";
-import type { Fetcher } from "@/lib/fetcher";
+import { BlockList, isIP } from "node:net";
+import { type AddressFetcher, fetchAtAddress } from "./address-fetch";
 import { type ParsedPage, parsePage, sameSite } from "./html";
 
 export const MAX_PAGES = 6;
@@ -63,40 +63,58 @@ export function normalizeSiteUrl(input: string): URL | null {
   }
 }
 
-/** True for addresses on the public internet; private, loopback and link-local are refused. */
-export function isPublicAddress(address: string): boolean {
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1];
-  if (mapped) return isPublicAddress(mapped);
-  if (isIP(address) === 4) {
-    const [a = 0, b = 0] = address.split(".").map(Number);
-    if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
-    if (a === 100 && b >= 64 && b <= 127) return false;
-    if (a === 169 && b === 254) return false;
-    if (a === 172 && b >= 16 && b <= 31) return false;
-    if (a === 192 && b === 168) return false;
-    if (a === 198 && (b === 18 || b === 19)) return false;
-    return true;
-  }
-  if (isIP(address) === 6) {
-    const lower = address.toLowerCase();
-    if (lower === "::" || lower === "::1") return false;
-    return !/^(f[cd]|fe[89ab]|ff)/.test(lower);
-  }
-  return false;
+const NON_PUBLIC = new BlockList();
+for (const [network, prefix] of [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["224.0.0.0", 3],
+] as const) {
+  NON_PUBLIC.addSubnet(network, prefix, "ipv4");
+  // The same range written as an IPv4-mapped IPv6 address.
+  NON_PUBLIC.addSubnet(`::ffff:${network}`, 96 + prefix, "ipv6");
+}
+for (const [network, prefix] of [
+  ["::", 96], // unspecified, loopback and IPv4-compatible
+  ["64:ff9b::", 96], // NAT64
+  ["64:ff9b:1::", 48], // local-use NAT64
+  ["2001::", 32], // Teredo
+  ["2002::", 16], // 6to4
+  ["fc00::", 7], // unique local
+  ["fe80::", 10], // link-local
+  ["fec0::", 10], // site-local
+  ["ff00::", 8], // multicast
+] as const) {
+  NON_PUBLIC.addSubnet(network, prefix, "ipv6");
 }
 
-async function assertPublicHost(url: URL, lookup: Lookup) {
+/** True for addresses on the public internet; private, loopback and link-local are refused. */
+export function isPublicAddress(address: string): boolean {
+  const family = isIP(address);
+  if (family === 0) return false;
+  return !NON_PUBLIC.check(address, family === 4 ? "ipv4" : "ipv6");
+}
+
+/** The host's addresses, IPv4 first. Refuses the host unless every one is public. */
+async function resolvePublicHost(url: URL, lookup: Lookup): Promise<string[]> {
   const host = url.hostname.replace(/^\[|\]$/g, "");
   if (/(^|\.)(localhost|local|internal)$/i.test(host)) throw new FetchSiteError("blocked_address");
-  let addresses: { address: string }[];
+  let addresses: string[];
   try {
-    addresses = isIP(host) ? [{ address: host }] : await lookup(host);
+    addresses = isIP(host) ? [host] : (await lookup(host)).map(({ address }) => address);
   } catch {
     throw new FetchSiteError("unreachable");
   }
-  if (addresses.length === 0 || !addresses.every(({ address }) => isPublicAddress(address))) {
+  if (addresses.length === 0 || !addresses.every(isPublicAddress)) {
     throw new FetchSiteError("blocked_address");
   }
+  return addresses.sort((a, b) => isIP(a) - isIP(b));
 }
 
 /** Reads at most `limit` bytes; `complete` is false when the body was longer. */
@@ -122,21 +140,20 @@ async function readCapped(
   return { bytes: Buffer.concat(chunks).subarray(0, limit), complete };
 }
 
-/** Fetches one document, re-checking the address on every redirect hop. */
+/** Fetches one document, resolving and checking the host on every redirect hop. */
 async function fetchDocument(
   start: URL,
-  fetcher: Fetcher,
+  fetcher: AddressFetcher,
   lookup: Lookup,
   accept: string,
   limit = MAX_PAGE_BYTES,
 ): Promise<{ url: URL; type: string; bytes: Uint8Array; complete: boolean }> {
   let url = start;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    await assertPublicHost(url, lookup);
+    const addresses = await resolvePublicHost(url, lookup);
     let response: Response;
     try {
-      response = await fetcher(url, {
-        redirect: "manual",
+      response = await fetcher(url, addresses, {
         signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
         headers: {
           accept,
@@ -163,7 +180,11 @@ async function fetchDocument(
   throw new FetchSiteError("unreachable");
 }
 
-export async function fetchPage(start: URL, fetcher: Fetcher, lookup: Lookup): Promise<ParsedPage> {
+export async function fetchPage(
+  start: URL,
+  fetcher: AddressFetcher,
+  lookup: Lookup,
+): Promise<ParsedPage> {
   const document = await fetchDocument(start, fetcher, lookup, "text/html,application/xhtml+xml");
   if (document.type && !/html/i.test(document.type)) throw new FetchSiteError("not_html");
   return parsePage(new TextDecoder().decode(document.bytes), document.url.toString());
@@ -172,7 +193,7 @@ export async function fetchPage(start: URL, fetcher: Fetcher, lookup: Lookup): P
 /** A schedule or price-list image, for a model that can read pictures. */
 export async function fetchImage(
   url: URL,
-  fetcher: Fetcher,
+  fetcher: AddressFetcher,
   lookup: Lookup,
 ): Promise<{ mediaType: string; data: string }> {
   const document = await fetchDocument(url, fetcher, lookup, "image/*", MAX_IMAGE_BYTES);
@@ -199,7 +220,7 @@ function locations(xml: string): string[] {
 /** Same-site page URLs from /sitemap.xml, following one level of sitemap index. */
 export async function fetchSitemapLinks(
   home: URL,
-  fetcher: Fetcher,
+  fetcher: AddressFetcher,
   lookup: Lookup,
 ): Promise<CandidateLink[]> {
   const read = async (url: URL) => {
@@ -260,7 +281,10 @@ export function candidateLinks(home: ParsedPage, sitemap: CandidateLink[]): Cand
  */
 export async function fetchSchoolSite(
   input: string,
-  { fetcher = fetch, lookup = defaultLookup }: { fetcher?: Fetcher; lookup?: Lookup } = {},
+  {
+    fetcher = fetchAtAddress,
+    lookup = defaultLookup,
+  }: { fetcher?: AddressFetcher; lookup?: Lookup } = {},
 ): Promise<{ url: string; pages: ParsedPage[] }> {
   const start = normalizeSiteUrl(input);
   if (!start) throw new FetchSiteError("invalid_url");

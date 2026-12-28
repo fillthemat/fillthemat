@@ -1,7 +1,7 @@
 import { generateText, isStepCount, type LanguageModel, Output, tool } from "ai";
 import { z } from "zod";
-import type { Fetcher } from "@/lib/fetcher";
 import { defaultLanguageModel } from "@/lib/ai/language-model";
+import { type AddressFetcher, fetchAtAddress } from "./address-fetch";
 import { mergeDrafts, type SiteDraft, siteDraftSchema, structuredDraft } from "./draft";
 import {
   type CandidateLink,
@@ -45,7 +45,7 @@ export type ScanResult =
   | { status: "error"; code: FetchSiteFailure | "nothing_found" };
 
 type ScanOptions = {
-  fetcher?: Fetcher;
+  fetcher?: AddressFetcher;
   lookup?: Lookup;
   /** `null` skips the model; defaults to the platform model. */
   model?: LanguageModel | null;
@@ -79,7 +79,7 @@ function usesRealModel(model: LanguageModel): boolean {
 async function browseWithModel(
   start: URL,
   model: LanguageModel,
-  { fetcher = fetch, lookup = defaultLookup, userId }: ScanOptions,
+  { fetcher = fetchAtAddress, lookup = defaultLookup, userId }: ScanOptions,
 ): Promise<{ url: string; pages: ParsedPage[]; draft: SiteDraft | null }> {
   const home = await fetchPage(start, fetcher, lookup);
   const homeUrl = new URL(home.url);
