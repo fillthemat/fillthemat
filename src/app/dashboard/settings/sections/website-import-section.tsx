@@ -252,7 +252,7 @@ export function WebsiteImportSection({ current }: { current: CurrentSettings }) 
                     ) : null}
                     <p className="text-xs text-muted-foreground">
                       {offering.classTimes.length === 0
-                        ? "No weekly times found. Add them in Schedule."
+                        ? "No weekly times found. Add them in Classes."
                         : offering.classTimes
                             .map(
                               (time) =>

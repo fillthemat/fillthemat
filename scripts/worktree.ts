@@ -2,12 +2,12 @@
  * Creates a new worktree and sets up an isolated local dev environment for it.
  *
  * Usage:
- *   bun scripts/worktree.ts
+ *   bun run wt <create|remove> <name>
  */
 const [command, worktreeName] = Bun.argv.slice(2);
 
 if (!command || !worktreeName) {
-  console.log("Usage: bun run worktree <create|remove> <name>");
+  console.log("Usage: bun run wt <create|remove> <name>");
   process.exit(1);
 }
 
@@ -35,6 +35,6 @@ if (command === "create") {
     stderr: "inherit",
   });
 } else {
-  console.log("Usage: bun run worktree <create|remove> <name>");
+  console.log("Usage: bun run wt <create|remove> <name>");
   process.exit(1);
 }
