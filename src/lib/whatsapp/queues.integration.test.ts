@@ -849,7 +849,24 @@ it("public book_trial IDs support confirmation death and receipt cancellation ho
 it("platform functions are service_role-only invokers with empty search_path", async () => {
   const functions =
     await sql`SELECT oid::regprocedure::text AS signature, proname, prosecdef, proconfig FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND (proname LIKE '%whatsapp%' AND proname NOT LIKE '%booking%')`;
-  expect(functions.length).toBe(16);
+  expect(functions.map((fn) => fn.proname).sort()).toEqual([
+    "answer_whatsapp_lead_request",
+    "apply_whatsapp_status",
+    "claim_whatsapp_deliveries",
+    "claim_whatsapp_jobs",
+    "claim_whatsapp_signup",
+    "commit_whatsapp_turn",
+    "enqueue_whatsapp_delivery",
+    "finish_whatsapp_signup",
+    "recover_whatsapp_deliveries",
+    "recover_whatsapp_jobs",
+    "resolve_whatsapp_conversation",
+    "set_whatsapp_signup_state",
+    "start_whatsapp_delivery",
+    "start_whatsapp_job",
+    "whatsapp_confirmation_hook",
+    "whatsapp_job_death_hook",
+  ]);
   for (const fn of functions) {
     expect(fn.prosecdef).toBe(false);
     expect(fn.proconfig).toContain('search_path=""');

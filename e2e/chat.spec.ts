@@ -1,13 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { signIn } from "./sign-in";
 
 test("the message-limit refusal is a notice and the next message can start afresh", async ({
   page,
 }) => {
-  await page.goto("/sign-in");
-  const form = page.locator("form", { hasText: "Local email auth" });
-  test.skip((await form.count()) === 0, "Local email auth is disabled");
-  await form.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL(/\/dashboard/);
+  await signIn(page);
 
   // Exercise the browser's HTTP boundary; lifecycle/storage is covered by
   // the web-turn integration test against real Supabase.
@@ -62,11 +59,7 @@ test("the message-limit refusal is a notice and the next message can start afres
 });
 
 test("a failed message shows the wait, says it failed and can be sent again", async ({ page }) => {
-  await page.goto("/sign-in");
-  const form = page.locator("form", { hasText: "Local email auth" });
-  test.skip((await form.count()) === 0, "Local email auth is disabled");
-  await form.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL(/\/dashboard/);
+  await signIn(page);
 
   await page.route("**/api/chat?**", (route) => route.fulfill({ json: { messages: [] } }));
   const release = Promise.withResolvers<void>();
@@ -108,11 +101,7 @@ test("a failed message shows the wait, says it failed and can be sent again", as
 });
 
 test("a message sent before the history loads stays below it", async ({ page }) => {
-  await page.goto("/sign-in");
-  const form = page.locator("form", { hasText: "Local email auth" });
-  test.skip((await form.count()) === 0, "Local email auth is disabled");
-  await form.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL(/\/dashboard/);
+  await signIn(page);
 
   const history = Promise.withResolvers<void>();
   let sent: unknown;

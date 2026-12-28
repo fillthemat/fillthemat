@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signIn } from "./sign-in";
 
 function slot(slotId: string, localTimeLabel: string) {
   return { slotId, localDateLabel: "Monday, January 4", localTimeLabel, remaining: 5 };
@@ -7,11 +8,7 @@ function slot(slotId: string, localTimeLabel: string) {
 // Exercise the browser's HTTP boundary; which times are open is covered by the
 // schedule tests.
 test.beforeEach(async ({ page }) => {
-  await page.goto("/sign-in");
-  const form = page.locator("form", { hasText: "Local email auth" });
-  test.skip((await form.count()) === 0, "Local email auth is disabled");
-  await form.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL(/\/dashboard/);
+  await signIn(page);
 });
 
 test("a failed class times request can be retried and never says nothing is open", async ({
