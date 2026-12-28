@@ -19,6 +19,8 @@ export async function loadBookings(
       "id, status, start_at, timezone_snapshot, participant_name_snapshot, participant_age_snapshot, offering_name_snapshot, contact_name_snapshot, contact_email_snapshot, contact_phone_snapshot, is_preview, email_deliveries(state, created_at)",
     )
     .eq("school_id", school.id)
+    // The page shows the family's confirmation, not owner notices, reminders or cancellations.
+    .eq("email_deliveries.kind", "prospect_confirmation")
     .order("start_at", { ascending: false })
     // Families in the same class share a start time; the ID keeps pages stable.
     .order("id")

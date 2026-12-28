@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/db/types";
 import {
   authSql,
@@ -9,6 +9,13 @@ import {
   loadLocalEnv,
   requireRow,
 } from "@/test/integration-env";
+import { loadBookings } from "./queries";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/auth/current-school", () => ({
+  requireSchool: async () => ({ school: { id: school } }),
+}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => client }));
 
 loadLocalEnv();
 const sql = authSql();
@@ -297,5 +304,26 @@ describe("invoker booking mutations", () => {
       await sql.unsafe(`DROP TRIGGER ${name} ON public.email_deliveries`);
       await sql.unsafe(`DROP FUNCTION public.${name}()`);
     }
+  });
+});
+
+describe("loadBookings", () => {
+  it("returns the confirmation email's state, not a newer email's", async () => {
+    const confirmed = await booking();
+    const unconfirmed = await booking();
+    for (const [id, kind, state, minute] of [
+      [confirmed.id, "prospect_confirmation", "delivered", 0],
+      [confirmed.id, "owner_booking", "dead", 1],
+      [unconfirmed.id, "owner_booking", "sent", 1],
+    ] as const)
+      await sql`
+        INSERT INTO public.email_deliveries (school_id, booking_id, kind, recipient, provider_idempotency_key, state, created_at)
+        VALUES (${school}, ${id}, ${kind}, 'test@local.test', ${randomUUID()}, ${state}, ${new Date(Date.UTC(2026, 0, 1, 0, minute))})
+      `;
+    const { bookings } = await loadBookings("upcoming", null, new Date(), 1);
+    const states = (id: string) =>
+      bookings.find((row) => row.id === id)?.email_deliveries.map((email) => email.state);
+    expect(states(confirmed.id)).toEqual(["delivered"]);
+    expect(states(unconfirmed.id)).toEqual([]);
   });
 });

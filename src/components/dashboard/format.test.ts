@@ -11,7 +11,8 @@ describe("formatBookingStatus", () => {
 
 describe("formatEmailState", () => {
   it("humanizes delivery state", () => {
-    expect(formatEmailState("failed")).toBe("Failed");
+    expect(formatEmailState("failed")).toBe("Retrying");
+    expect(formatEmailState("dead")).toBe("Failed");
     expect(formatEmailState(undefined)).toBe("Not sent");
   });
 });

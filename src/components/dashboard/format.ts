@@ -1,4 +1,5 @@
 import { formatInTimeZone } from "date-fns-tz";
+import type { Database } from "@/db/types";
 
 const BOOKING_STATUS_LABELS: Record<string, string> = {
   booked: "Booked",
@@ -7,20 +8,26 @@ const BOOKING_STATUS_LABELS: Record<string, string> = {
   cancelled: "Cancelled",
 };
 
-const EMAIL_STATE_LABELS: Record<string, string> = {
+type EmailState = Database["public"]["Enums"]["email_state"];
+
+const EMAIL_STATE_LABELS: Record<EmailState, string> = {
   pending: "Pending",
+  claimed: "Sending",
   sent: "Sent",
-  failed: "Failed",
-  skipped: "Skipped",
+  delivered: "Delivered",
+  // "failed" is a failed attempt that will be retried; "dead" has used them all up.
+  failed: "Retrying",
+  dead: "Failed",
+  bounced: "Bounced",
+  complained: "Marked as spam",
 };
 
 export function formatBookingStatus(status: string): string {
   return BOOKING_STATUS_LABELS[status] ?? status;
 }
 
-export function formatEmailState(state: string | undefined): string {
-  if (!state) return "Not sent";
-  return EMAIL_STATE_LABELS[state] ?? state;
+export function formatEmailState(state: EmailState | undefined): string {
+  return state ? EMAIL_STATE_LABELS[state] : "Not sent";
 }
 
 export function formatBookingWhen(date: Date, timezone: string): string {
