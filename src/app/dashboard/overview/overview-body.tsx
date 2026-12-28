@@ -200,8 +200,8 @@ export async function OverviewBody({
       {metrics.failed_emails > 0 ? (
         <p role="status" className="text-sm text-warning">
           {metrics.failed_emails === 1
-            ? "1 email failed to send."
-            : `${metrics.failed_emails} emails failed to send.`}
+            ? "1 email in the last 30 days failed, bounced or was marked as spam."
+            : `${metrics.failed_emails} emails in the last 30 days failed, bounced or were marked as spam.`}
         </p>
       ) : null}
 
@@ -275,7 +275,11 @@ export async function OverviewBody({
             />
           </summary>
           <dl className="grid gap-2 px-4 pt-1 pb-5 md:px-5">
-            <Detail label="Email failures" value={metrics.failed_emails} />
+            <Detail
+              label="Email failures"
+              value={metrics.failed_emails}
+              hint="Emails from the last 30 days that failed for good, bounced or were marked as spam. Emails waiting for another try are not counted."
+            />
           </dl>
         </details>
       </div>

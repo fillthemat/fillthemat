@@ -150,7 +150,9 @@ AS $$
             SELECT count(*)::integer
             FROM public.email_deliveries e
             WHERE e.school_id = s.id
-              AND e.state = 'failed'
+              -- 'failed' is still being retried. Old failures drop off, as nothing clears them.
+              AND e.state IN ('dead', 'bounced', 'complained')
+              AND e.created_at >= p_now - interval '30 days'
         )
     FROM public.schools s
     CROSS JOIN LATERAL public.school_funnel_metrics(s.id) funnel
