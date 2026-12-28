@@ -8,7 +8,7 @@ export async function createDueReminderDeliveries(now = new Date()) {
   const { data } = await createAdminClient()
     .rpc("enqueue_email_reminders", { p_now: now.toISOString() })
     .throwOnError();
-  return data ?? 0;
+  return data;
 }
 
 /** Queues last week's owner reports; replays and opted-out schools queue nothing. */
@@ -16,7 +16,7 @@ export async function createDueWeeklyReports(now = new Date()) {
   const { data } = await createAdminClient()
     .rpc("enqueue_weekly_owner_reports", { p_now: now.toISOString() })
     .throwOnError();
-  return data ?? 0;
+  return data;
 }
 
 export async function runMaintenance(overrides: Partial<EmailSendDependencies> = {}) {
@@ -28,7 +28,6 @@ export async function runMaintenance(overrides: Partial<EmailSendDependencies> =
     .select()
     .single()
     .throwOnError();
-  if (!run) throw new Error("failed to create cron run");
   const errors: unknown[] = [];
   // Each step runs even if an earlier one fails, so waiting email always gets its daily send.
   const attempt = async <T>(step: () => Promise<T>, fallback: T): Promise<T> => {
@@ -66,7 +65,6 @@ export async function runMaintenance(overrides: Partial<EmailSendDependencies> =
   // The route must still answer with an error, or a failed step would look like a clean run.
   if (errors.length === 1) throw errors[0];
   if (errors.length > 1) throw new AggregateError(errors, errors.map(errorMessage).join("; "));
-  if (!data) throw new Error("failed to finish cron run");
   return data;
 }
 
