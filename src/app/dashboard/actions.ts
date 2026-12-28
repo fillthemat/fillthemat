@@ -46,7 +46,8 @@ export async function publishSchoolAction() {
     school.slug &&
     school.timezone &&
     school.notification_email &&
-    (school.city || school.address) &&
+    school.city &&
+    school.address &&
     offerings.data.length > 0 &&
     windows.data.length > 0;
 

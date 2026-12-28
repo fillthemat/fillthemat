@@ -33,6 +33,7 @@ const school = {
   timezone: "UTC",
   notification_email: "owner@example.com",
   city: "London",
+  address: "1 High Street",
   approved_at: "2026-01-01T00:00:00.000Z",
   previewed_at: "2026-01-02T00:00:00.000Z",
   published_at: null,
@@ -89,6 +90,17 @@ describe("dashboard actions", () => {
     await expect(publishSchoolAction()).rejects.toThrow("redirect:/dashboard?error=not_ready");
     expect(read.update).not.toHaveBeenCalled();
   });
+
+  it.each(["city", "address"])(
+    "does not publish without a %s, as the checklist asks",
+    async (field) => {
+      mocks.requireSchool.mockResolvedValue({ school: { ...school, [field]: null } });
+      const read = query({ data: [{ id: "active" }], error: null });
+      mocks.from.mockReturnValue(read);
+      await expect(publishSchoolAction()).rejects.toThrow("redirect:/dashboard?error=not_ready");
+      expect(read.update).not.toHaveBeenCalled();
+    },
+  );
 
   it.each(["preview", "offerings", "windows", "publish"])(
     "throws %s errors without redirecting",

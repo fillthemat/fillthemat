@@ -46,8 +46,8 @@ export async function OverviewBody({
     <div className="flex flex-col gap-6">
       {errorParam === "not_ready" ? (
         <p role="status" className="text-sm text-destructive">
-          Publishing needs approval, a completed preview, location and contact details, and at least
-          one active trial class and class time.
+          Publishing needs approval, a completed preview, a city and street address, contact
+          details, and at least one active trial class and class time.
         </p>
       ) : null}
 
