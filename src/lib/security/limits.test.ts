@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   emailBookingQuotaExceeded,
   recipientQuotaExceeded,
+  WHATSAPP_CAP_NOTICE_KEY_PREFIX,
+  whatsappCapNoticeSentToday,
   whatsappOutboundQuotaExceeded,
 } from "./limits";
 
@@ -10,6 +12,7 @@ const client = vi.hoisted(() => ({
   select: vi.fn(),
   eq: vi.fn(),
   gte: vi.fn(),
+  like: vi.fn(),
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => client }));
 
@@ -46,5 +49,37 @@ describe.each([
     const error = { code: "08006", message: "unavailable" };
     client.gte.mockResolvedValue({ count: null, error });
     await expect(check("school", "recipient")).rejects.toBe(error);
+  });
+});
+
+describe("whatsappCapNoticeSentToday", () => {
+  beforeEach(() => client.gte.mockReturnValue(client));
+
+  it.each([
+    [0, false],
+    [1, true],
+    [2, true],
+  ])("with %i cap notices in the rolling day returns %s", async (count, sent) => {
+    client.like.mockResolvedValue({ count, error: null });
+    expect(
+      await whatsappCapNoticeSentToday("school", "15550000001", new Date("2026-11-07T12:34:56Z")),
+    ).toBe(sent);
+    expect(client.from).toHaveBeenCalledWith("whatsapp_deliveries");
+    expect(client.select).toHaveBeenCalledWith("id", { count: "exact", head: true });
+    expect(client.eq.mock.calls).toEqual([
+      ["school_id", "school"],
+      ["recipient_wa_id", "15550000001"],
+    ]);
+    expect(client.gte).toHaveBeenCalledWith("created_at", "2026-11-06T12:34:56.000Z");
+    expect(client.like).toHaveBeenCalledWith(
+      "provider_idempotency_key",
+      `${WHATSAPP_CAP_NOTICE_KEY_PREFIX}%`,
+    );
+  });
+
+  it("propagates database failures rather than skipping the notice silently", async () => {
+    const error = { code: "08006", message: "unavailable" };
+    client.like.mockResolvedValue({ count: null, error });
+    await expect(whatsappCapNoticeSentToday("school", "15550000001")).rejects.toBe(error);
   });
 });

@@ -6,7 +6,10 @@ import { POST } from "@/app/api/webhooks/whatsapp/route";
 import * as conversationStore from "@/lib/conversations/conversation-store";
 import { bookSlot } from "@/lib/schedule/book-slot";
 import { listOpenSlots } from "@/lib/schedule/occurrences";
-import { MAX_WHATSAPP_OUTBOUND_PER_WA_ID_PER_DAY } from "@/lib/security/limits";
+import {
+  MAX_WHATSAPP_OUTBOUND_PER_WA_ID_PER_DAY,
+  WHATSAPP_CAP_NOTICE_KEY_PREFIX,
+} from "@/lib/security/limits";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { authSql, loadLocalEnv, requireRow } from "@/test/integration-env";
 import { deletePublicSchoolOwner, seedPublicSchool } from "@/test/seed-public-school";
@@ -31,7 +34,7 @@ import {
   startJobExecution,
 } from "./jobs";
 import { deliveryFromRow, updateDeliveryClaim } from "./queue-store";
-import { drainWhatsAppJobs } from "./worker";
+import { DAILY_CAP_NOTICE, drainWhatsAppJobs } from "./worker";
 
 vi.mock("server-only", () => ({}));
 // Queue protocol tests isolate assistant preparation from queue mechanics.
@@ -489,7 +492,10 @@ it("processing errors consume an execution and existing-conversation quotas use 
       const { data: notice } = await client()
         .from("whatsapp_deliveries")
         .select("school_id, body")
-        .eq("provider_idempotency_key", `wa-notice/${cappedInbound.waId}/${cappedInbound.wamid}`)
+        .eq(
+          "provider_idempotency_key",
+          `${WHATSAPP_CAP_NOTICE_KEY_PREFIX}${cappedInbound.waId}/${cappedInbound.wamid}`,
+        )
         .single()
         .throwOnError();
       expect(notice).toEqual({
@@ -502,6 +508,102 @@ it("processing errors consume an execution and existing-conversation quotas use 
   } finally {
     resolve.mockRestore();
     answered.mockRestore();
+  }
+});
+
+async function fillDailyCap(waId: string) {
+  await client()
+    .from("whatsapp_deliveries")
+    .insert(
+      Array.from({ length: MAX_WHATSAPP_OUTBOUND_PER_WA_ID_PER_DAY }, () => ({
+        school_id: schoolId,
+        phone_number_id: phone,
+        recipient_wa_id: waId,
+        provider_idempotency_key: randomUUID(),
+        state: "sent" as const,
+      })),
+    )
+    .throwOnError();
+}
+async function capNotices(waId: string) {
+  const { data } = await client()
+    .from("whatsapp_deliveries")
+    .select("id, body")
+    .eq("school_id", schoolId)
+    .eq("recipient_wa_id", waId)
+    .like("provider_idempotency_key", `${WHATSAPP_CAP_NOTICE_KEY_PREFIX}%`)
+    .throwOnError();
+  return data ?? [];
+}
+async function sendAtCap(waId: string, count: number, runId: string) {
+  await enqueueInboundJobs(Array.from({ length: count }, () => ({ ...message(), waId })));
+  expect(await drainWhatsAppJobs(runId, 10, { phoneNumberIds: [phone] })).toMatchObject({
+    claimed: count,
+    done: count,
+    retrying: 0,
+  });
+}
+
+it("the daily-cap notice is sent once per rolling day, not on every message at the cap", async () => {
+  const resolve = vi
+    .spyOn(inboundSchool, "resolveInboundSchool")
+    .mockResolvedValue({ resolved: true, schoolId });
+  try {
+    // A sender with no open conversation hits the pre-conversation cap check.
+    const newContact = "15550000005";
+    await fillDailyCap(newContact);
+    await sendAtCap(newContact, 3, "cap-once-new");
+    const [first, ...repeats] = await capNotices(newContact);
+    expect(repeats).toEqual([]);
+    expect(first?.body).toBe(DAILY_CAP_NOTICE);
+
+    // Once that notice is more than a day old, a sender still at the cap
+    // hears about it again.
+    await client()
+      .from("whatsapp_deliveries")
+      .update({ created_at: new Date(Date.now() - 25 * 3600_000).toISOString() })
+      .eq("id", requireRow(first, "cap notice").id)
+      .throwOnError();
+    await sendAtCap(newContact, 2, "cap-once-next-day");
+    expect(await capNotices(newContact)).toHaveLength(2);
+
+    // A sender with an open conversation hits the check in planReply.
+    const existingContact = "15550000006";
+    const conversation = {
+      id: randomUUID(),
+      schoolId,
+      landingSessionId: null,
+      contactId: null,
+      resumeTokenHash: "unused",
+      waIdHash: "unused",
+      expiresAt: new Date(Date.now() + 3600_000),
+      generatingAt: null,
+      endedAt: null,
+      endReason: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const transcript = vi.spyOn(conversationStore, "loadTranscript").mockResolvedValue([]);
+    const mocks = [
+      vi.spyOn(conversationStore, "findConversation").mockResolvedValue(conversation),
+      vi.spyOn(conversationStore, "findOrCreateConversation").mockResolvedValue(conversation),
+      vi
+        .spyOn(conversationStore, "claimGeneration")
+        .mockResolvedValue({ generation: now.toISOString(), release: async () => {} }),
+      vi.spyOn(conversationStore, "endConversationAtMessageLimit").mockResolvedValue(false),
+      vi.spyOn(intents, "getPendingBookingIntent").mockResolvedValue(null),
+      transcript,
+    ];
+    try {
+      await fillDailyCap(existingContact);
+      await sendAtCap(existingContact, 3, "cap-once-existing");
+      expect(transcript).toHaveBeenCalledTimes(3);
+      expect(await capNotices(existingContact)).toHaveLength(1);
+    } finally {
+      for (const mock of mocks) mock.mockRestore();
+    }
+  } finally {
+    resolve.mockRestore();
   }
 });
 
