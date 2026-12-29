@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => {
     select,
     from: vi.fn(() => ({ select })),
     getSchool: vi.fn(),
+    getAccess: vi.fn(),
     catalog: vi.fn(),
     find: vi.fn(),
     resolve: vi.fn(),
@@ -32,6 +33,7 @@ vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/ai/assistant", () => ({ streamedReply: mocks.reply }));
 vi.mock("@/lib/schools/public", () => ({
   getSchoolForLandingAccess: mocks.getSchool,
+  getSchoolForBooking: mocks.getAccess,
   loadSchoolCatalog: mocks.catalog,
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: mocks.from }) }));
@@ -57,6 +59,7 @@ const input = { slug: "school", preview: false, resumeToken: "browser-token", me
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.getSchool.mockResolvedValue({ id: "school-id" });
+  mocks.getAccess.mockResolvedValue({ school: { id: "school-id" }, previewOwnerId: null });
   mocks.catalog.mockResolvedValue({ offerings: [], windows: [], occurrences: [], faqs: [] });
   mocks.resolve.mockResolvedValue({ id: "conversation-id" });
   mocks.claim.mockResolvedValue({ generation: "generation", release: mocks.release });
@@ -73,6 +76,7 @@ beforeEach(() => {
 
 it("checks school/preview access before any privileged conversation operation", async () => {
   mocks.getSchool.mockResolvedValue(null);
+  mocks.getAccess.mockResolvedValue(null);
   expect(await startWebTurn(input)).toEqual({ ok: false, reason: "not_found" });
   expect(await loadWebTranscript(input)).toEqual({ ok: false, reason: "not_found" });
   expect(mocks.resolve).not.toHaveBeenCalled();
@@ -120,6 +124,14 @@ it("refuses a Turn over the spend budget before saving or calling the model", as
   expect(mocks.release).toHaveBeenCalledTimes(1);
   expect(mocks.append).not.toHaveBeenCalled();
   expect(mocks.reply).not.toHaveBeenCalled();
+});
+
+it("counts a Turn as preview only for the school's verified owner", async () => {
+  await startWebTurn({ ...input, preview: true });
+  expect(mocks.budget).toHaveBeenLastCalledWith(expect.objectContaining({ preview: false }));
+  mocks.getAccess.mockResolvedValue({ school: { id: "school-id" }, previewOwnerId: "owner-id" });
+  await startWebTurn({ ...input, preview: true });
+  expect(mocks.budget).toHaveBeenLastCalledWith(expect.objectContaining({ preview: true }));
 });
 
 it("does not spend budget on refused duplicates", async () => {

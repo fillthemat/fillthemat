@@ -1,16 +1,7 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { signIn } from "./sign-in";
 
 test.describe.configure({ mode: "serial" });
-
-async function signIn(page: Page) {
-  await page.goto("/sign-in");
-  const form = page.locator("form", { hasText: "Local email auth" });
-  if ((await form.count()) === 0) {
-    test.skip(true, "Local email auth is disabled (NEXT_PUBLIC_DEV_AUTH)");
-  }
-  await form.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL(/\/dashboard/);
-}
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
@@ -56,7 +47,8 @@ test("cancel confirmation dismisses without submitting", async ({ page }) => {
   const dialog = page.getByRole("alertdialog", {
     name: "Cancel this booking?",
   });
-  await expect(dialog).toBeVisible();
+  // It handles Escape only once it has focus, a moment after it is visible.
+  await expect(dialog.getByRole("button", { name: "Keep booking" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(cancelButtons.first()).toBeVisible();

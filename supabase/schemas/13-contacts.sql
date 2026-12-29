@@ -8,9 +8,12 @@ CREATE TABLE public.contacts (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT contacts_school_id_id UNIQUE (school_id, id),
-    CONSTRAINT contacts_school_email UNIQUE (school_id, email),
-    CONSTRAINT contacts_school_phone UNIQUE (school_id, phone)
+    CONSTRAINT contacts_school_email UNIQUE (school_id, email)
 );
+
+-- Family members can share a phone, so it identifies a contact only when there is no email.
+CREATE UNIQUE INDEX contacts_school_phone_without_email
+ON public.contacts (school_id, phone) WHERE email IS NULL;
 
 CREATE TRIGGER contacts_set_updated_at
 BEFORE UPDATE ON public.contacts

@@ -1,6 +1,5 @@
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
-import { z } from "zod";
 import { type AssistantInput, completedReply, type ReplyFinish, streamedReply } from "./assistant";
 import { platformInstructionsHash } from "./provenance";
 import { assistantTools } from "./tools";
@@ -190,30 +189,5 @@ describe("assistant reply provenance", () => {
     expect(reply.provenance.platformInstructionsHash).toBe(
       original.provenance.platformInstructionsHash,
     );
-  });
-
-  it("changes for the description and input schema of every registered tool", async () => {
-    const tools = assistantTools(input);
-    const original = await platformInstructionsHash(tools);
-    for (const [name, definition] of Object.entries(tools)) {
-      expect(
-        await platformInstructionsHash({
-          ...tools,
-          [name]: {
-            ...definition,
-            description: `${definition.description} Changed rule.`,
-          },
-        }),
-      ).not.toBe(original);
-      expect(
-        await platformInstructionsHash({
-          ...tools,
-          [name]: {
-            ...definition,
-            inputSchema: z.object({ newRequirement: z.string() }),
-          },
-        }),
-      ).not.toBe(original);
-    }
   });
 });

@@ -434,6 +434,7 @@ describe("the assistant's completed reply", () => {
         toolCallStep("request_contact", {
           participantName: "Sam",
           participantAge: 34,
+          offeringId: kidsBjj.id,
           statedNeed: "Adult evening classes",
         }),
         textStep("Thanks Sam, the school will be in touch."),
@@ -446,7 +447,7 @@ describe("the assistant's completed reply", () => {
       leadRequest: {
         participantName: "Sam",
         participantAge: 34,
-        trialOfferingId: null,
+        trialOfferingId: kidsBjj.id,
         statedNeed: "Adult evening classes",
       },
       provenance: writtenBy("mock-model-id"),
@@ -491,7 +492,7 @@ describe("the assistant's streamed reply", () => {
     vi.restoreAllMocks();
   });
 
-  it("replays saved pre-rename occurrence and contact tool parts without registering aliases", async () => {
+  it("replays saved calls to tools that no longer exist without offering those tools again", async () => {
     const model = streamingModel([textStep("Wednesday at 6:00 PM; contact request for Sam.")]);
     let finish: ReplyFinish | undefined;
     const response = await streamedReply({
@@ -518,7 +519,11 @@ describe("the assistant's streamed reply", () => {
         ? message.content.map((part) => (part.type === "tool-result" ? part.toolName : null))
         : [],
     );
-    expect(historyNames).toEqual(["list_trial_slots", "capture_lead"]);
+    expect(historyNames).toEqual([
+      "list_trial_offerings",
+      "list_trial_occurrences",
+      "request_contact",
+    ]);
   });
 
   const contactForSam = toolCallStep("request_contact", { participantName: "Sam" });

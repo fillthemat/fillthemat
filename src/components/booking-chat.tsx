@@ -4,18 +4,14 @@ import { useChat } from "@ai-sdk/react";
 import { APICallError, DefaultChatTransport } from "ai";
 import { useEffect, useMemo, useState } from "react";
 import type { AssistantUIMessage } from "@/lib/ai/assistant";
-import { CHAT_BUSY_NOTICE, CHAT_ERRORS, CONVERSATION_LIMIT_NOTICE } from "@/lib/chat/protocol";
-import { BookingFlow, type ProposedTrial } from "./booking-flow";
+import {
+  CHAT_BUSY_NOTICE,
+  CHAT_ERRORS,
+  CHAT_FAILED_NOTICE,
+  CONVERSATION_LIMIT_NOTICE,
+} from "@/lib/chat/protocol";
+import { BookingFlow, type BookingOffering, type ProposedTrial } from "./booking-flow";
 import { readConversationToken } from "./browser-token";
-
-type Offering = {
-  id: string;
-  name: string;
-  description: string | null;
-  minimumAge: number | null;
-  maximumAge: number | null;
-  active: boolean;
-};
 
 function isRefusal(error: Error | undefined, code: string): boolean {
   if (!APICallError.isInstance(error) || error.statusCode !== 429) return false;
@@ -42,7 +38,6 @@ function lastProposedTrial(messages: AssistantUIMessage[]): ProposedTrial | null
           offeringId: offering.id,
           slotId: slot.slotId,
           offeringName: offering.name,
-          whenLabel: `${slot.localDateLabel} at ${slot.localTimeLabel}`,
         };
       }
     }
@@ -71,7 +66,7 @@ export function BookingChat({
   slug: string;
   schoolName: string;
   location: string | null;
-  offerings: Offering[];
+  offerings: BookingOffering[];
   welcomeMessage: string | null;
   preview?: boolean;
   /** Set when a family tapped Book on a class card: open booking with it chosen. */
@@ -120,13 +115,18 @@ export function BookingChat({
       };
       // History is reloaded from the server on refresh via GET; useChat starts empty
       // and the first send continues the server-canonical transcript.
-      setMessages(payload.messages);
+      // A message sent before the history arrived stays, after the older ones.
+      setMessages((current) => {
+        const shown = new Set(current.map((message) => message.id));
+        return [...payload.messages.filter((message) => !shown.has(message.id)), ...current];
+      });
       void payload;
     })();
   }, [resumeToken, slug, preview, setMessages]);
 
   const messageLimitReached = isRefusal(error, CHAT_ERRORS.messageLimit);
   const busy = isRefusal(error, CHAT_ERRORS.busy);
+  const failed = error !== undefined && !messageLimitReached && !busy;
   const proposedTrial = (messageLimitReached ? null : lastProposedTrial(messages)) ?? linkedTrial;
   const showBook = bookRequested || proposedTrial !== null;
 
@@ -189,7 +189,7 @@ export function BookingChat({
               </p>
             ) : null,
           )}
-          {status === "streaming" ? (
+          {status === "submitted" || status === "streaming" ? (
             <p className="self-start rounded-2xl bg-secondary px-4 py-3 text-muted-foreground">
               <span className="sr-only">Typing</span>
               <span aria-hidden="true">•••</span>
@@ -203,6 +203,11 @@ export function BookingChat({
           {busy ? (
             <p role="status" className="rounded-xl bg-secondary p-4 text-muted-foreground">
               {CHAT_BUSY_NOTICE}
+            </p>
+          ) : null}
+          {failed ? (
+            <p role="status" className="rounded-xl bg-secondary p-4 text-muted-foreground">
+              {CHAT_FAILED_NOTICE}
             </p>
           ) : null}
         </div>

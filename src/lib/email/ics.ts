@@ -43,15 +43,9 @@ export function foldIcsLine(line: string): string {
 
   while (offset < bytes.length) {
     let end = Math.min(offset + limit, bytes.length);
-    while (
-      end > offset &&
-      end < bytes.length &&
-      (bytes.readUInt8(end) & 0b1100_0000) === 0b1000_0000
-    ) {
+    // Never split a UTF-8 character: step back to its first byte.
+    while (end < bytes.length && (bytes.readUInt8(end) & 0b1100_0000) === 0b1000_0000) {
       end -= 1;
-    }
-    if (end === offset) {
-      end = Math.min(offset + limit, bytes.length);
     }
     parts.push(bytes.subarray(offset, end).toString("utf8"));
     offset = end;

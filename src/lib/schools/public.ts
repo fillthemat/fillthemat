@@ -60,10 +60,6 @@ async function findSchool(
   };
 }
 
-export async function getSchoolBySlug(slug: string) {
-  return findSchool(slug, true);
-}
-
 export async function getSchoolForLandingAccess(slug: string, options?: { preview?: boolean }) {
   return findSchool(slug, options?.preview === true);
 }
@@ -131,7 +127,15 @@ export async function loadSchoolCatalog(
   const [offerings, windows, occurrences, faqs] = await Promise.all([
     readAll(supabase.from("trial_offerings").select("*").eq("school_id", schoolId).order("id")),
     readAll(supabase.from("trial_windows").select("*").eq("school_id", schoolId).order("id")),
-    readAll(supabase.from("trial_occurrences").select("*").eq("school_id", schoolId).order("id")),
+    // Only seats still to come decide what is open; past trial times pile up for good.
+    readAll(
+      supabase
+        .from("trial_occurrences")
+        .select("*")
+        .eq("school_id", schoolId)
+        .gte("start_at", new Date().toISOString())
+        .order("id"),
+    ),
     readAll(
       supabase.from("faqs").select("*").eq("school_id", schoolId).order("sort_order").order("id"),
     ),

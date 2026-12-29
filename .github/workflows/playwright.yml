@@ -28,9 +28,15 @@ jobs:
           bun-version: canary
 
       - run: bun install
-      - run: bun run setup
+      # Supabase's native runtime starts faster than pulling its Docker images, and
+      # the tests never open Studio, analytics or the mail catcher. The runner image
+      # already has Chromium's system libraries, so only the browser is downloaded.
+      - name: Start Supabase and download Chromium
+        run: |
+          bunx playwright install --only-shell chromium & browser=$!
+          bun run setup --runtime native --exclude studio --exclude analytics --exclude mail
+          wait "$browser"
       - run: bun run build
-      - run: bunx playwright install --with-deps chromium
       - run: bun run test:e2e
 
       - name: Upload Playwright report

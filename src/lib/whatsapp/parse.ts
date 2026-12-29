@@ -7,7 +7,7 @@ export type InboundWhatsAppMessage = {
   profileName: string | null;
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -23,8 +23,7 @@ function textFromMessage(message: Record<string, unknown>): string | null {
   if (isRecord(text) && typeof text.body === "string" && text.body.trim()) {
     return text.body;
   }
-  // Interactive button replies (e.g. `confirm_booking:<id>`) are recognized in
-  // Phase 5; keep them flowing through as text so the parser stays total.
+  // Button replies (e.g. `confirm_booking:<id>`) pass through as text; the worker recognizes them.
   const interactive = message.interactive;
   if (isRecord(interactive)) {
     const buttonReply = interactive.button_reply;

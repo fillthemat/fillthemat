@@ -21,15 +21,12 @@ export function WebsiteScanField({
   onScanned,
   buttonLabel = "Fill From Website",
   helper,
-  name,
 }: {
   defaultUrl?: string;
   scan: (url: string) => Promise<ScanResult>;
   onScanned: (result: { url: string; draft: SiteDraft; pagesRead: number }) => void;
   buttonLabel?: string;
   helper?: string;
-  /** Also submit the address with a surrounding form. */
-  name?: string;
 }) {
   const id = useId();
   const [url, setUrl] = useState(defaultUrl);
@@ -51,7 +48,6 @@ export function WebsiteScanField({
       <div className="flex flex-col gap-2 sm:flex-row">
         <Input
           id={id}
-          name={name}
           // Not type="url": owners type "tigerdojo.com", which would block the onboarding form.
           type="text"
           inputMode="url"

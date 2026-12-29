@@ -1,11 +1,11 @@
 "use client";
 
-import { Turnstile } from "@marsidev/react-turnstile";
-import { useEffect, useState } from "react";
+import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+import { useEffect, useRef, useState } from "react";
 import { BookingConfirmationForm, type ConfirmationValues } from "./booking-confirmation-form";
 import { readLandingSessionToken } from "./landing-session";
 
-type Offering = {
+export type BookingOffering = {
   id: string;
   name: string;
   description: string | null;
@@ -21,6 +21,9 @@ type Slot = {
   remaining: number;
 };
 
+/** The answer to one class times request, kept with the URL that asked for it. */
+type SlotLookup = { url: string; slots: Slot[] | null };
+
 /**
  * A trial offering and slot the assistant proposed. Book Trial starts with
  * them selected.
@@ -29,7 +32,6 @@ export type ProposedTrial = {
   offeringId: string;
   slotId: string;
   offeringName: string;
-  whenLabel: string;
 };
 
 export function BookingFlow({
@@ -44,7 +46,7 @@ export function BookingFlow({
   slug: string;
   schoolName: string;
   location: string | null;
-  offerings: Offering[];
+  offerings: BookingOffering[];
   proposedTrial?: ProposedTrial | null;
   /** A class the family picked on the page, preselected when nothing was proposed. */
   initialOfferingId?: string;
@@ -55,8 +57,8 @@ export function BookingFlow({
   );
   const [age, setAge] = useState("");
   const [participantName, setParticipantName] = useState("");
-  const [slots, setSlots] = useState<Slot[]>([]);
-  const [noMatch, setNoMatch] = useState(false);
+  const [lookup, setLookup] = useState<SlotLookup | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [slotId, setSlotId] = useState(proposedTrial?.slotId ?? "");
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
@@ -68,20 +70,32 @@ export function BookingFlow({
   const activeOfferings = offerings.filter((offering) => offering.active);
   const selected = activeOfferings.find((offering) => offering.id === offeringId);
 
+  const slotsUrl =
+    offeringId && age !== ""
+      ? `/api/slots?slug=${encodeURIComponent(slug)}&offeringId=${encodeURIComponent(offeringId)}&age=${encodeURIComponent(age)}${preview ? "&preview=1" : ""}`
+      : null;
+  // Only an answer for the class and age on screen counts, never an older one.
+  const current = lookup?.url === slotsUrl ? lookup : null;
+  const slots = current?.slots ?? [];
+  const slot = slots.find((row) => row.slotId === slotId);
+  const lookupFailed = current?.slots === null;
+  const noMatch = current?.slots?.length === 0;
+
   useEffect(() => {
-    if (!offeringId || age === "") return;
+    if (!slotsUrl) return;
+    const controller = new AbortController();
     void (async () => {
-      const response = await fetch(
-        `/api/slots?slug=${encodeURIComponent(slug)}&offeringId=${encodeURIComponent(offeringId)}&age=${encodeURIComponent(age)}${preview ? "&preview=1" : ""}`,
-      );
-      const payload = (await response.json()) as {
-        slots: Slot[];
-        noMatch?: boolean;
-      };
-      setSlots(payload.slots ?? []);
-      setNoMatch(Boolean(payload.noMatch) || (payload.slots ?? []).length === 0);
+      let found: Slot[] | null = null;
+      try {
+        const response = await fetch(slotsUrl, { signal: controller.signal });
+        if (response.ok) found = ((await response.json()) as { slots: Slot[] }).slots;
+      } catch {
+        // Shown below as a failed lookup, unless a newer one replaced this.
+      }
+      if (!controller.signal.aborted) setLookup({ url: slotsUrl, slots: found });
     })();
-  }, [offeringId, age, slug, preview]);
+    return () => controller.abort();
+  }, [slotsUrl, attempt]);
 
   if (done) {
     return (
@@ -105,17 +119,14 @@ export function BookingFlow({
   }
 
   function openConfirmation() {
-    if (!selected || !slotId) return;
-    const slot = slots.find((row) => row.slotId === slotId);
+    if (!selected || !slot) return;
     setConfirmation({
       schoolName,
       slug,
       offeringId: selected.id,
       offeringName: selected.name,
-      slotId,
-      whenLabel: slot
-        ? `${slot.localDateLabel} at ${slot.localTimeLabel}`
-        : (proposedTrial?.whenLabel ?? ""),
+      slotId: slot.slotId,
+      whenLabel: `${slot.localDateLabel} at ${slot.localTimeLabel}`,
       location,
       participantName,
       participantAge: Number(age),
@@ -159,10 +170,26 @@ export function BookingFlow({
         aria-label="Age in years"
         className="h-12 w-full rounded-xl border border-input bg-secondary px-4 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none md:text-sm"
       />
+      {slotsUrl && !current ? <p role="status">Checking class times…</p> : null}
+      {lookupFailed ? (
+        <div role="alert" className="flex flex-col items-start gap-2 rounded-xl bg-secondary p-4">
+          <p>We couldn’t load class times. Try again, or contact the school directly.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setLookup(null);
+              setAttempt((count) => count + 1);
+            }}
+            className="min-h-10 font-bold underline underline-offset-4"
+          >
+            Try again
+          </button>
+        </div>
+      ) : null}
       {slots.length > 0 ? (
         <select
           aria-label="Trial time"
-          value={slotId}
+          value={slot ? slotId : ""}
           onChange={(event) => setSlotId(event.target.value)}
           className="h-12 w-full rounded-xl border border-input bg-secondary px-4 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none md:text-sm"
         >
@@ -174,14 +201,14 @@ export function BookingFlow({
           ))}
         </select>
       ) : null}
-      {noMatch ? (
+      {noMatch && !leadSent ? (
         <LeadForm
           slug={slug}
           offeringId={offeringId || undefined}
           onSent={() => setLeadSent(true)}
         />
       ) : null}
-      {leadSent ? <p>Thanks. The school will follow up.</p> : null}
+      {leadSent ? <p role="status">Thanks. The school will follow up.</p> : null}
       <input
         value={contactName}
         onChange={(event) => setContactName(event.target.value)}
@@ -207,13 +234,26 @@ export function BookingFlow({
       <button
         type="button"
         onClick={openConfirmation}
-        disabled={!selected || !slotId || !participantName || age === ""}
+        disabled={!selected || !slot || !participantName || age === ""}
         className="h-12 rounded-full bg-primary font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
       >
         Review booking
       </button>
     </div>
   );
+}
+
+const LEAD_ERRORS: Record<string, string> = {
+  invalid: "Check your name, email and phone number, then try again.",
+  verification_failed: "Please complete the security check again, then retry.",
+  rate_limited: "The school has reached its limit for new requests. Contact the school directly.",
+};
+const LEAD_ERROR_FALLBACK =
+  "We couldn’t confirm that your details were sent. Try again, or contact the school directly.";
+
+async function leadError(response: Response): Promise<string> {
+  const body = (await response.json().catch(() => null)) as { error?: string } | null;
+  return LEAD_ERRORS[body?.error ?? ""] ?? LEAD_ERROR_FALLBACK;
 }
 
 function LeadForm({
@@ -230,24 +270,43 @@ function LeadForm({
   const [phone, setPhone] = useState("");
   const [need, setNeed] = useState("");
   const [token, setToken] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const turnstile = useRef<TurnstileInstance | undefined>(undefined);
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    const response = await fetch("/api/leads", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        schoolSlug: slug,
-        contact: { name, email, phone },
-        participantName: "",
-        statedNeed: need,
-        offeringId,
-        turnstileToken: token,
-        landingSessionToken: readLandingSessionToken(slug),
-      }),
-    });
-    if (response.ok) onSent();
+    setPending(true);
+    setError(null);
+    let failure: string | null = LEAD_ERROR_FALLBACK;
+    try {
+      const response = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          schoolSlug: slug,
+          contact: { name, email, phone },
+          participantName: "",
+          statedNeed: need,
+          offeringId,
+          turnstileToken: token,
+          landingSessionToken: readLandingSessionToken(slug),
+        }),
+      });
+      failure = response.ok ? null : await leadError(response);
+    } catch {
+      // The request never got an answer; the fallback message says so.
+    }
+    setPending(false);
+    if (failure === null) {
+      onSent();
+      return;
+    }
+    setError(failure);
+    // Each token verifies once, so a retry needs a new one.
+    setToken("");
+    turnstile.current?.reset();
   }
 
   return (
@@ -285,13 +344,26 @@ function LeadForm({
         aria-label="What are you looking for?"
         className="h-12 w-full rounded-xl border border-input bg-secondary px-4 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none md:text-sm"
       />
-      {siteKey ? <Turnstile siteKey={siteKey} onSuccess={setToken} /> : null}
+      {siteKey ? (
+        <Turnstile
+          ref={turnstile}
+          siteKey={siteKey}
+          onSuccess={setToken}
+          onExpire={() => setToken("")}
+          onError={() => setToken("")}
+        />
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-destructive">
+          {error}
+        </p>
+      ) : null}
       <button
         type="submit"
-        disabled={!token}
+        disabled={pending || !token}
         className="h-12 rounded-full bg-primary font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
       >
-        Contact me
+        {pending ? "Sending…" : "Contact me"}
       </button>
     </form>
   );

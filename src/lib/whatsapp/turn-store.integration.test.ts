@@ -151,33 +151,40 @@ it("proposes and supersedes intents with a confirm-button notice in the same com
   expect(old?.state).toBe("superseded");
 });
 
-it("commits a dashboard-visible lead, contact attachment, owner email and event", async () => {
+it("proposes a Lead Request with consent buttons and creates no lead, contact or email", async () => {
   const input = await turn(leadEffect());
+  const before =
+    await sql`SELECT (SELECT count(*) FROM public.leads WHERE school_id = ${schoolId}) AS leads,
+    (SELECT count(*) FROM public.email_deliveries WHERE school_id = ${schoolId}) AS emails`;
   const result = requireRow(await commitWhatsAppTurn(input), "turn");
-  const { data: lead } = await client()
-    .from("leads")
-    .select()
-    .eq("id", result.lead_id)
-    .single()
-    .throwOnError();
-  expect(lead).toMatchObject({
-    school_id: schoolId,
-    participant_name: "Guest",
+  const [request] = await sql`SELECT * FROM public.whatsapp_lead_requests
+    WHERE id = ${requireRow(result.lead_request_id, "request id")}`;
+  expect(request).toMatchObject({
+    conversation_id: input.conversationId,
+    state: "pending",
     stated_need: "A different time",
+    lead_id: null,
   });
-  const { data: conversation } = await client()
-    .from("conversations")
-    .select("contact_id")
-    .eq("id", input.conversationId)
+  const { data } = await client()
+    .from("whatsapp_deliveries")
+    .select("body, interactive_buttons")
+    .eq("id", result.delivery_ids[0]!)
     .single()
     .throwOnError();
-  expect(conversation?.contact_id).toBe(lead?.contact_id);
-  const { count } = await client()
-    .from("email_deliveries")
-    .select("id", { count: "exact", head: true })
-    .eq("lead_id", result.lead_id)
-    .throwOnError();
-  expect(count).toBe(1);
+  expect(data).toEqual({
+    body: input.replyText,
+    interactive_buttons: [
+      { id: `share_contact:${result.lead_request_id}`, title: "Share my details" },
+      { id: `decline_contact:${result.lead_request_id}`, title: "No thanks" },
+    ],
+  });
+  const after =
+    await sql`SELECT (SELECT count(*) FROM public.leads WHERE school_id = ${schoolId}) AS leads,
+    (SELECT count(*) FROM public.email_deliveries WHERE school_id = ${schoolId}) AS emails`;
+  expect(after).toEqual(before);
+  const contacts =
+    await sql`SELECT id FROM public.contacts WHERE school_id = ${schoolId} AND phone = ${input.waId}`;
+  expect(contacts).toHaveLength(0);
 });
 
 it.each(["booking_intent", "lead_request"] as const)(
@@ -214,9 +221,9 @@ it.each(["booking_intent", "lead_request"] as const)(
   },
 );
 
-it("rolls back both messages and lead when final outbox enqueue fails", async () => {
-  const input = await turn(leadEffect());
-  // Invalid chunks fail after lead + assistant append, not before the boundary.
+it("rolls back both messages when final outbox enqueue fails", async () => {
+  const input = await turn();
+  // Invalid chunks fail after the assistant append, not before the boundary.
   const { error } = await client().rpc("commit_whatsapp_turn", {
     p_school_id: schoolId,
     p_conversation_id: input.conversationId,
@@ -235,9 +242,6 @@ it("rolls back both messages and lead when final outbox enqueue fails", async ()
   });
   expect(error?.message).toBe("invalid_reply_chunk");
   expect(await conversations.loadTranscript(schoolId, input.conversationId)).toEqual([]);
-  const contacts =
-    await sql`SELECT id FROM public.contacts WHERE school_id = ${schoolId} AND phone = ${input.waId}`;
-  expect(contacts).toHaveLength(0);
   const { count } = await client()
     .from("whatsapp_deliveries")
     .select("id", { count: "exact", head: true })
@@ -416,12 +420,32 @@ it.each(["booking_intent", "lead_request"] as const)(
         });
       } else {
         // Same public table and owner RLS used by the dashboard, not just an admin read.
-        const leads = await sql.begin(async (tx) => {
-          await tx`SELECT set_config('request.jwt.claim.sub', ${ownerId}, true)`;
-          await tx`SET LOCAL ROLE authenticated`;
-          return tx`SELECT participant_name, stated_need FROM public.leads WHERE school_id = ${schoolId} AND stated_need = ${"Weekend please"}`;
-        });
-        expect([...leads]).toEqual([{ participant_name: "Guest", stated_need: "Weekend please" }]);
+        const ownerLeads = () =>
+          sql.begin(async (tx) => {
+            await tx`SELECT set_config('request.jwt.claim.sub', ${ownerId}, true)`;
+            await tx`SET LOCAL ROLE authenticated`;
+            return tx`SELECT participant_name, stated_need FROM public.leads WHERE school_id = ${schoolId} AND stated_need = ${"Weekend please"}`;
+          });
+        // Nothing reaches the owner until the prospect taps "Share my details".
+        expect([...(await ownerLeads())]).toEqual([]);
+        const [request] = await sql`SELECT id FROM public.whatsapp_lead_requests
+          WHERE conversation_id = ${data!.id} AND state = 'pending'`;
+        await POST(
+          post(
+            textInboundPayload({
+              phoneNumberId: phone,
+              waId,
+              wamid: randomUUID(),
+              text: `share_contact:${requireRow(request, "request").id}`,
+            }),
+          ),
+        );
+        expect(
+          await drainWhatsAppJobs(randomUUID(), 10, { phoneNumberIds: [phone] }),
+        ).toMatchObject({ done: 1, retrying: 0 });
+        expect([...(await ownerLeads())]).toEqual([
+          { participant_name: "Guest", stated_need: "Weekend please" },
+        ]);
       }
     } finally {
       mock.mockRestore();
@@ -619,7 +643,7 @@ it.each(["assistant", "booking_confirmation"] as const)(
     const commit = vi.spyOn(turnStore, "commitWhatsAppTurn").mockResolvedValue({
       already_committed: true,
       reply_message_id: randomUUID(),
-      lead_id: randomUUID(),
+      lead_request_id: randomUUID(),
       delivery_ids: [randomUUID()],
     });
     const confirm = vi.spyOn(booking, "confirmWhatsAppBooking").mockResolvedValue({

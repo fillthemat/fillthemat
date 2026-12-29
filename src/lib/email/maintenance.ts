@@ -29,39 +29,47 @@ export async function runMaintenance(overrides: Partial<EmailSendDependencies> =
     .single()
     .throwOnError();
   if (!run) throw new Error("failed to create cron run");
-  try {
-    const reminderCount = await createDueReminderDeliveries(dependencies.now());
-    const weeklyReportCount = await createDueWeeklyReports(dependencies.now());
-    const sends = await runEmailSendOnce(run.id, dependencies);
-    const endedConversationCount = await endInactiveConversations(dependencies.now());
-    const { data } = await client
-      .from("cron_runs")
-      .update({
-        finished_at: dependencies.now().toISOString(),
-        reminder_count: reminderCount,
-        weekly_report_count: weeklyReportCount,
-        sent_count: sends.sent,
-        failed_count: sends.retrying + sends.dead,
-        ended_conversation_count: endedConversationCount,
-        result: "success",
-      })
-      .eq("id", run.id)
-      .select()
-      .single()
-      .throwOnError();
-    if (!data) throw new Error("failed to finish cron run");
-    return data;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "maintenance_failed";
-    await client
-      .from("cron_runs")
-      .update({
-        finished_at: dependencies.now().toISOString(),
-        result: "error",
-        error_summary: message.slice(0, 500),
-      })
-      .eq("id", run.id)
-      .throwOnError();
-    throw error;
-  }
+  const errors: unknown[] = [];
+  // Each step runs even if an earlier one fails, so waiting email always gets its daily send.
+  const attempt = async <T>(step: () => Promise<T>, fallback: T): Promise<T> => {
+    try {
+      return await step();
+    } catch (error) {
+      errors.push(error);
+      return fallback;
+    }
+  };
+  const reminderCount = await attempt(() => createDueReminderDeliveries(dependencies.now()), 0);
+  const weeklyReportCount = await attempt(() => createDueWeeklyReports(dependencies.now()), 0);
+  const sends = await attempt(() => runEmailSendOnce(run.id, dependencies), null);
+  const endedConversationCount = await attempt(
+    () => endInactiveConversations(dependencies.now()),
+    0,
+  );
+  const { data } = await client
+    .from("cron_runs")
+    .update({
+      finished_at: dependencies.now().toISOString(),
+      reminder_count: reminderCount,
+      weekly_report_count: weeklyReportCount,
+      sent_count: sends?.sent ?? 0,
+      failed_count: sends ? sends.retrying + sends.dead : 0,
+      ended_conversation_count: endedConversationCount,
+      result: errors.length > 0 ? "error" : "success",
+      error_summary:
+        errors.length > 0 ? errors.map(errorMessage).join("; ").slice(0, 500) : undefined,
+    })
+    .eq("id", run.id)
+    .select()
+    .single()
+    .throwOnError();
+  // The route must still answer with an error, or a failed step would look like a clean run.
+  if (errors.length === 1) throw errors[0];
+  if (errors.length > 1) throw new AggregateError(errors, errors.map(errorMessage).join("; "));
+  if (!data) throw new Error("failed to finish cron run");
+  return data;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "maintenance_failed";
 }

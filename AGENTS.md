@@ -14,7 +14,15 @@ Code review MUST read and apply [CODING_STANDARDS.md](CODING_STANDARDS.md).
 
 ## Verification
 
-Before opening a PR, run `bun run verify`.
+Before opening a PR, run `bun run verify`. Then prove the change works in the
+running app with the [verify skill](.claude/skills/verify/SKILL.md), and put
+what you ran and saw in the PR body.
+
+## Security
+
+Read [docs/SECURITY.md](docs/SECURITY.md) before changing a public endpoint,
+access rules, or anything that sends messages or spends money. This repository is
+public: report a weakness privately, never in a commit, PR or issue.
 
 ## UI changes
 

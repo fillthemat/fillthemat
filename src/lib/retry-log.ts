@@ -1,44 +1,29 @@
 import type { TerminalCause } from "./retry-policy";
 
 export function deadEventFrom(
-  row: { id: string; attempts: number } & (
-    | {
-        schoolId: string | null;
-        failureReason: string | null;
-        failureCode?: number | null;
-        terminalCause: TerminalCause | null;
-      }
-    | {
-        school_id: string | null;
-        failure_reason: string | null;
-        failure_code?: number | null;
-        terminal_cause: string | null;
-      }
-  ),
+  row: {
+    id: string;
+    attempts: number;
+    school_id: string | null;
+    failure_reason: string | null;
+    failure_code?: number | null;
+    terminal_cause: string | null;
+  },
   queue: "whatsapp_job" | "whatsapp_delivery" | "email_delivery",
   runId: string,
 ) {
-  const fields =
-    "school_id" in row
-      ? {
-          schoolId: row.school_id,
-          failureReason: row.failure_reason,
-          failureCode: row.failure_code,
-          terminalCause: row.terminal_cause,
-        }
-      : row;
   const terminalCause: TerminalCause =
-    fields.terminalCause === "permanent"
+    row.terminal_cause === "permanent"
       ? "permanent"
-      : fields.terminalCause === "stale"
+      : row.terminal_cause === "stale"
         ? "stale"
         : "attempts_exhausted";
   return {
     queue,
     id: row.id,
-    schoolId: fields.schoolId,
-    reason: fields.failureReason ?? "unknown_failure",
-    code: fields.failureCode,
+    schoolId: row.school_id,
+    reason: row.failure_reason ?? "unknown_failure",
+    code: row.failure_code,
     terminalCause,
     executions: row.attempts,
     runId,

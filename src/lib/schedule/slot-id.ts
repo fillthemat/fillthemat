@@ -5,19 +5,12 @@ export function encodeSlotId(windowId: string, startAt: Date): string {
 }
 
 export function parseSlotId(slotId: string): { windowId: string; startAt: Date } | null {
-  try {
-    const decoded = Buffer.from(slotId, "base64url").toString("utf8");
-    const separator = decoded.indexOf("|");
-    if (separator <= 0) return null;
-    const windowId = decoded.slice(0, separator);
-    const iso = decoded.slice(separator + 1);
-    if (!UUID_RE.test(windowId)) return null;
-    const startAt = new Date(iso);
-    if (Number.isNaN(startAt.getTime()) || startAt.toISOString() !== iso) {
-      return null;
-    }
-    return { windowId, startAt };
-  } catch {
-    return null;
-  }
+  const decoded = Buffer.from(slotId, "base64url").toString("utf8");
+  const separator = decoded.indexOf("|");
+  const windowId = decoded.slice(0, separator);
+  const iso = decoded.slice(separator + 1);
+  if (!UUID_RE.test(windowId)) return null;
+  const startAt = new Date(iso);
+  if (Number.isNaN(startAt.getTime()) || startAt.toISOString() !== iso) return null;
+  return { windowId, startAt };
 }

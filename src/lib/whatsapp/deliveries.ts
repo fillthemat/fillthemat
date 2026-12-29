@@ -60,7 +60,6 @@ async function failDelivery(
     terminal_cause: decision.action === "stop" ? decision.cause : null,
     claimed_at: null,
     claimed_by: null,
-    updated_at: now.toISOString(),
   });
   if (!row) return "deferred";
   if (decision.action === "stop")
@@ -272,7 +271,6 @@ export async function sendWhatsAppDelivery(
     terminal_cause: null,
     claimed_at: null,
     claimed_by: null,
-    updated_at: dependencies.now().toISOString(),
   });
   return row ? "sent" : "deferred";
 }

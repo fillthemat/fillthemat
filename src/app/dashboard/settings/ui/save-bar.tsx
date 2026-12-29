@@ -63,7 +63,6 @@ export function SaveBar({
   dirty,
   onDiscard,
   onCancel,
-  cancelLabel = "Cancel",
   state,
   idleHint,
 }: {
@@ -73,7 +72,6 @@ export function SaveBar({
   dirty: boolean;
   onDiscard?: () => void;
   onCancel?: () => void;
-  cancelLabel?: string;
   state: SettingsFormState;
   idleHint?: string;
 }) {
@@ -94,7 +92,7 @@ export function SaveBar({
           </Button>
           {onCancel ? (
             <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-              {cancelLabel}
+              Cancel
             </Button>
           ) : (
             <Button
@@ -123,7 +121,6 @@ export function ItemActionForm({
   confirm,
   className,
   extraFields,
-  disabled = false,
 }: {
   action: SettingsAction;
   id: string;
@@ -133,7 +130,6 @@ export function ItemActionForm({
   confirm?: { title: string; body: React.ReactNode; confirmLabel: string };
   className?: string;
   extraFields?: Record<string, string>;
-  disabled?: boolean;
 }) {
   const [state, setState] = useState(IDLE_STATE);
   const [pending, startTransition] = useTransition();
@@ -147,7 +143,7 @@ export function ItemActionForm({
       type="button"
       variant={variant === "danger" ? "destructive" : "outline"}
       size="sm"
-      disabled={pending || disabled}
+      disabled={pending}
       aria-busy={pending || undefined}
       onClick={confirm ? undefined : submit}
     >

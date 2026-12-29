@@ -15,7 +15,6 @@ export const LIMITS = {
   offeringDescription: 2000,
   offeringExpectations: 2000,
   offeringAttire: 1000,
-  offeringWaiverNotes: 1000,
   windowLabel: 80,
   faqQuestion: 200,
   faqAnswer: 2000,

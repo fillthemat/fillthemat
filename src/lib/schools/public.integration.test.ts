@@ -34,6 +34,8 @@ function client() {
   return result;
 }
 
+const upcomingStart = new Date(Date.now() + 7 * 24 * 3_600_000);
+
 async function fixture(label: string, approved: boolean, published: boolean) {
   const user = randomUUID();
   owners.push(user);
@@ -92,7 +94,9 @@ async function fixture(label: string, approved: boolean, published: boolean) {
     );
     await sql`
     insert into public.trial_occurrences (school_id, trial_offering_id, trial_window_id, start_at, end_at, capacity)
-    values (${schoolId}, ${offeringId}, ${window.id}, '2026-11-02T10:00:00Z', '2026-11-02T11:00:00Z', 5)
+    values
+      (${schoolId}, ${offeringId}, ${window.id}, ${upcomingStart}, ${new Date(upcomingStart.getTime() + 3_600_000)}, 5),
+      (${schoolId}, ${offeringId}, ${window.id}, '2026-11-02T10:00:00Z', '2026-11-02T11:00:00Z', 5)
   `;
   }
   await sql`insert into public.faqs (school_id, question, answer) values (${schoolId}, 'Where?', 'Here')`;
@@ -171,13 +175,13 @@ describe("public school and catalog RLS", () => {
     expect((await loadSchoolCatalog(id("foreign"))).offerings).toEqual([]);
   });
 
-  it("exposes active published catalog rows with scheduling Dates", async () => {
+  it("exposes active published catalog rows with scheduling Dates, without past trial times", async () => {
     request.client = anon;
     const catalog = await loadSchoolCatalog(id("published"));
     expect(catalog.offerings).toHaveLength(1);
     expect(catalog.windows).toHaveLength(1);
     expect(catalog.occurrences).toHaveLength(1);
-    expect(catalog.occurrences[0]?.startAt).toEqual(new Date("2026-11-02T10:00:00Z"));
+    expect(catalog.occurrences[0]?.startAt).toEqual(upcomingStart);
     expect(catalog.faqs).toHaveLength(1);
   });
 

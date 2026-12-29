@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { publicSchoolUrl } from "@/lib/site-url";
 import { cn } from "@/lib/utils";
 import { markPreviewedAction, publishSchoolAction } from "../actions";
+import { formatCount } from "../settings/format";
 import { sectionHref } from "../settings/sections";
-import { formatBookingConversion, formatCountLabel } from "./format";
+import { formatBookingConversion } from "./format";
 import { loadOverviewMetrics } from "./queries";
 
 export async function OverviewBody({
@@ -45,8 +46,8 @@ export async function OverviewBody({
     <div className="flex flex-col gap-6">
       {errorParam === "not_ready" ? (
         <p role="status" className="text-sm text-destructive">
-          Publishing needs approval, a completed preview, location and contact details, and at least
-          one active trial class and class time.
+          Publishing needs approval, a completed preview, a city and street address, contact
+          details, and at least one active trial class and class time.
         </p>
       ) : null}
 
@@ -199,8 +200,8 @@ export async function OverviewBody({
       {metrics.failed_emails > 0 ? (
         <p role="status" className="text-sm text-warning">
           {metrics.failed_emails === 1
-            ? "1 email failed to send."
-            : `${metrics.failed_emails} emails failed to send.`}
+            ? "1 email in the last 30 days failed, bounced or was marked as spam."
+            : `${metrics.failed_emails} emails in the last 30 days failed, bounced or were marked as spam.`}
         </p>
       ) : null}
 
@@ -264,7 +265,7 @@ export async function OverviewBody({
               System status
               {metrics.failed_emails > 0 ? (
                 <span className="ml-2 font-normal text-warning">
-                  {formatCountLabel(metrics.failed_emails, "email failure")}
+                  {formatCount(metrics.failed_emails, "email failure")}
                 </span>
               ) : null}
             </span>
@@ -274,7 +275,11 @@ export async function OverviewBody({
             />
           </summary>
           <dl className="grid gap-2 px-4 pt-1 pb-5 md:px-5">
-            <Detail label="Email failures" value={metrics.failed_emails} />
+            <Detail
+              label="Email failures"
+              value={metrics.failed_emails}
+              hint="Emails from the last 30 days that failed for good, bounced or were marked as spam. Emails waiting for another try are not counted."
+            />
           </dl>
         </details>
       </div>

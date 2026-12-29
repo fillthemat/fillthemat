@@ -1,13 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { signIn } from "./sign-in";
 
 test("the message-limit refusal is a notice and the next message can start afresh", async ({
   page,
 }) => {
-  await page.goto("/sign-in");
-  const form = page.locator("form", { hasText: "Local email auth" });
-  test.skip((await form.count()) === 0, "Local email auth is disabled");
-  await form.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL(/\/dashboard/);
+  await signIn(page);
 
   // Exercise the browser's HTTP boundary; lifecycle/storage is covered by
   // the web-turn integration test against real Supabase.
@@ -59,4 +56,88 @@ test("the message-limit refusal is a notice and the next message can start afres
   await expect(page.getByText("Earlier conversation", { exact: true })).toHaveCount(0);
   await expect(page.getByText("The refused question", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("status")).toHaveCount(0);
+});
+
+test("a failed message shows the wait, says it failed and can be sent again", async ({ page }) => {
+  await signIn(page);
+
+  await page.route("**/api/chat?**", (route) => route.fulfill({ json: { messages: [] } }));
+  const release = Promise.withResolvers<void>();
+  let sends = 0;
+  await page.route("**/api/chat", async (route) => {
+    sends += 1;
+    if (sends === 1) {
+      await release.promise;
+      await route.fulfill({ status: 500, body: "" });
+      return;
+    }
+    await route.fulfill({
+      contentType: "text/event-stream",
+      headers: { "x-vercel-ai-ui-message-stream": "v1" },
+      body: [
+        'data: {"type":"start","messageId":"reply"}',
+        'data: {"type":"text-start","id":"text-1"}',
+        'data: {"type":"text-delta","id":"text-1","delta":"Yes, we do"}',
+        'data: {"type":"text-end","id":"text-1"}',
+        'data: {"type":"finish","finishReason":"stop"}',
+        "data: [DONE]",
+        "",
+      ].join("\n\n"),
+    });
+  });
+  await page.goto("/s/openmat?preview=1");
+  const input = page.getByPlaceholder("Ask about classes or times");
+  await input.fill("Do you teach kids?");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Typing", { exact: true })).toBeAttached();
+
+  release.resolve();
+  await expect(page.getByRole("status")).toContainText("Something went wrong");
+  await expect(page.getByText("Typing", { exact: true })).toHaveCount(0);
+  await input.fill("Do you teach kids?");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Yes, we do", { exact: true })).toBeVisible();
+  await expect(page.getByRole("status")).toHaveCount(0);
+});
+
+test("a message sent before the history loads stays below it", async ({ page }) => {
+  await signIn(page);
+
+  const history = Promise.withResolvers<void>();
+  let sent: unknown;
+  await page.route("**/api/chat?**", async (route) => {
+    await history.promise;
+    const earlier = {
+      id: "old-reply",
+      role: "assistant",
+      parts: [{ type: "text", text: "Earlier conversation" }],
+    };
+    // The server may already have saved the new message when it reads history.
+    await route.fulfill({ json: { messages: [earlier, sent] } });
+  });
+  await page.route("**/api/chat", async (route) => {
+    sent = route.request().postDataJSON().message;
+    await route.fulfill({
+      contentType: "text/event-stream",
+      headers: { "x-vercel-ai-ui-message-stream": "v1" },
+      body: [
+        'data: {"type":"start","messageId":"reply"}',
+        'data: {"type":"text-start","id":"text-1"}',
+        'data: {"type":"text-delta","id":"text-1","delta":"Yes, we do"}',
+        'data: {"type":"text-end","id":"text-1"}',
+        'data: {"type":"finish","finishReason":"stop"}',
+        "data: [DONE]",
+        "",
+      ].join("\n\n"),
+    });
+  });
+  await page.goto("/s/openmat?preview=1");
+  await page.getByPlaceholder("Ask about classes or times").fill("Do you teach kids?");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Yes, we do", { exact: true })).toBeVisible();
+
+  history.resolve();
+  await expect(page.getByText("Earlier conversation", { exact: true })).toBeVisible();
+  await expect(page.getByText("Do you teach kids?", { exact: true })).toHaveCount(1);
+  await expect(page.getByText("Yes, we do", { exact: true })).toBeVisible();
 });

@@ -2,7 +2,6 @@ import { generateText, isStepCount, type LanguageModel, Output, tool } from "ai"
 import { z } from "zod";
 import type { Fetcher } from "@/lib/fetcher";
 import { defaultLanguageModel } from "@/lib/ai/language-model";
-import type { ParsedPage } from "./html";
 import { mergeDrafts, type SiteDraft, siteDraftSchema, structuredDraft } from "./draft";
 import {
   type CandidateLink,
@@ -16,8 +15,8 @@ import {
   fetchSitemapLinks,
   type Lookup,
   normalizeSiteUrl,
-  sameSite,
 } from "./fetch-site";
+import { type ParsedPage, sameSite } from "./html";
 
 export type { SiteDraft } from "./draft";
 

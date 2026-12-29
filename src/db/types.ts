@@ -1423,11 +1423,115 @@ export type Database = {
           },
         ];
       };
+      whatsapp_lead_requests: {
+        Row: {
+          contact_name: string;
+          conversation_id: string;
+          created_at: string;
+          expires_at: string;
+          id: string;
+          lead_id: string | null;
+          participant_age: number | null;
+          participant_name: string | null;
+          school_id: string;
+          state: Database["public"]["Enums"]["whatsapp_lead_request_state"];
+          stated_need: string | null;
+          trial_offering_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          contact_name: string;
+          conversation_id: string;
+          created_at?: string;
+          expires_at: string;
+          id?: string;
+          lead_id?: string | null;
+          participant_age?: number | null;
+          participant_name?: string | null;
+          school_id: string;
+          state?: Database["public"]["Enums"]["whatsapp_lead_request_state"];
+          stated_need?: string | null;
+          trial_offering_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          contact_name?: string;
+          conversation_id?: string;
+          created_at?: string;
+          expires_at?: string;
+          id?: string;
+          lead_id?: string | null;
+          participant_age?: number | null;
+          participant_name?: string | null;
+          school_id?: string;
+          state?: Database["public"]["Enums"]["whatsapp_lead_request_state"];
+          stated_need?: string | null;
+          trial_offering_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_lead_requests_conversation_fk";
+            columns: ["school_id", "conversation_id"];
+            isOneToOne: false;
+            referencedRelation: "conversations";
+            referencedColumns: ["school_id", "id"];
+          },
+          {
+            foreignKeyName: "whatsapp_lead_requests_lead_fk";
+            columns: ["school_id", "lead_id"];
+            isOneToOne: false;
+            referencedRelation: "leads";
+            referencedColumns: ["school_id", "id"];
+          },
+          {
+            foreignKeyName: "whatsapp_lead_requests_offering_fk";
+            columns: ["school_id", "trial_offering_id"];
+            isOneToOne: false;
+            referencedRelation: "trial_offerings";
+            referencedColumns: ["school_id", "id"];
+          },
+          {
+            foreignKeyName: "whatsapp_lead_requests_school_id_fk";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
+      answer_whatsapp_lead_request: {
+        Args: {
+          p_consent: boolean;
+          p_conversation_id: string;
+          p_generation: string;
+          p_inbound_id: string;
+          p_inbound_text: string;
+          p_now: string;
+          p_owner_daily_limit: number;
+          p_phone_number_id: string;
+          p_reply_id: string;
+          p_reply_message_id: string;
+          p_request_id: string;
+          p_school_id: string;
+          p_wa_id: string;
+          p_wamid: string;
+        };
+        Returns: {
+          already_committed: boolean;
+          delivery_ids: string[];
+          lead_id: string;
+          outcome: string;
+          reply_message_id: string;
+          reply_text: string;
+        }[];
+      };
       append_web_message: {
         Args: {
           p_completion: Database["public"]["Enums"]["message_completion"];
@@ -1660,7 +1764,7 @@ export type Database = {
         Returns: {
           already_committed: boolean;
           delivery_ids: string[];
-          lead_id: string;
+          lead_request_id: string;
           reply_message_id: string;
         }[];
       };
@@ -2114,6 +2218,7 @@ export type Database = {
       whatsapp_delivery_state:
         "pending" | "claimed" | "sent" | "delivered" | "read" | "failed" | "dead";
       whatsapp_job_state: "pending" | "claimed" | "done" | "failed" | "dead";
+      whatsapp_lead_request_state: "pending" | "shared" | "declined" | "expired" | "superseded";
       whatsapp_send_outcome: "accepted" | "unknown" | "rejected";
     };
     CompositeTypes: {
@@ -2264,6 +2369,7 @@ export const Constants = {
         "dead",
       ],
       whatsapp_job_state: ["pending", "claimed", "done", "failed", "dead"],
+      whatsapp_lead_request_state: ["pending", "shared", "declined", "expired", "superseded"],
       whatsapp_send_outcome: ["accepted", "unknown", "rejected"],
     },
   },

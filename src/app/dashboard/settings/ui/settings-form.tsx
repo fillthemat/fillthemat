@@ -14,13 +14,11 @@ export function useSettingsForm({
   action,
   schema,
   initialValues,
-  clearOnSuccess = false,
   onSuccess,
 }: {
   action: SettingsAction;
   schema: z.ZodType<Record<string, unknown>, SettingsValues>;
   initialValues: SettingsValues;
-  clearOnSuccess?: boolean;
   onSuccess?: (state: SettingsFormState) => void;
 }) {
   const form = useForm<SettingsValues, unknown, Record<string, unknown>>({
@@ -40,7 +38,7 @@ export function useSettingsForm({
           form.setError(name, { message }, { shouldFocus: index === 0 });
         });
       } else if (result.status === "success") {
-        form.reset(clearOnSuccess ? initialValues : { ...values, ...result.values });
+        form.reset({ ...values, ...result.values });
         onSuccess?.(result);
       }
     });

@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/db/types";
 import {
   authSql,
@@ -9,6 +9,13 @@ import {
   loadLocalEnv,
   requireRow,
 } from "@/test/integration-env";
+import { loadBookings } from "./queries";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/auth/current-school", () => ({
+  requireSchool: async () => ({ school: { id: school } }),
+}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => client }));
 
 loadLocalEnv();
 const sql = authSql();
@@ -48,7 +55,8 @@ async function account() {
   return { client: supabase, school: row.id as string };
 }
 
-async function booking() {
+/** A class tomorrow, or one that started yesterday. */
+async function booking(started = false) {
   const id = randomUUID();
   const contact = requireRow(
     (
@@ -68,7 +76,7 @@ async function booking() {
     )[0],
     "participant",
   );
-  const start = new Date(Date.now() + 86_400_000 + ++sequence * 60_000);
+  const start = new Date(Date.now() + (started ? -1 : 1) * 86_400_000 + ++sequence * 60_000);
   const end = new Date(start.getTime() + 3_600_000);
   const occurrence = requireRow(
     (
@@ -171,7 +179,7 @@ describe("invoker booking mutations", () => {
   });
 
   it("records valid attendance changes but never lets another owner mutate bookings", async () => {
-    const created = await booking();
+    const created = await booking(true);
     expect(
       (
         await foreignClient.rpc("update_booking_attendance", {
@@ -212,6 +220,22 @@ describe("invoker booking mutations", () => {
         })
       ).error?.code,
     ).toBe("22023");
+  });
+
+  it("refuses attendance before the class starts, so the booking can still be cancelled", async () => {
+    const created = await booking();
+    for (const status of ["showed", "no_show"] as const) {
+      const rpc = await client.rpc("update_booking_attendance", {
+        p_booking_id: created.id,
+        p_status: status,
+      });
+      expect(rpc.error?.code).toBe("22023");
+      const direct = await client.from("bookings").update({ status }).eq("id", created.id);
+      expect(direct.error?.code).toBe("22023");
+    }
+    expect((await client.rpc("cancel_dashboard_booking", { p_booking_id: created.id })).data).toBe(
+      "cancelled",
+    );
   });
 
   it("does not allow direct event/outbox inserts or counter edits through the Data API", async () => {
@@ -280,5 +304,26 @@ describe("invoker booking mutations", () => {
       await sql.unsafe(`DROP TRIGGER ${name} ON public.email_deliveries`);
       await sql.unsafe(`DROP FUNCTION public.${name}()`);
     }
+  });
+});
+
+describe("loadBookings", () => {
+  it("returns the confirmation email's state, not a newer email's", async () => {
+    const confirmed = await booking();
+    const unconfirmed = await booking();
+    for (const [id, kind, state, minute] of [
+      [confirmed.id, "prospect_confirmation", "delivered", 0],
+      [confirmed.id, "owner_booking", "dead", 1],
+      [unconfirmed.id, "owner_booking", "sent", 1],
+    ] as const)
+      await sql`
+        INSERT INTO public.email_deliveries (school_id, booking_id, kind, recipient, provider_idempotency_key, state, created_at)
+        VALUES (${school}, ${id}, ${kind}, 'test@local.test', ${randomUUID()}, ${state}, ${new Date(Date.UTC(2026, 0, 1, 0, minute))})
+      `;
+    const { bookings } = await loadBookings("upcoming", null, new Date(), 1);
+    const states = (id: string) =>
+      bookings.find((row) => row.id === id)?.email_deliveries.map((email) => email.state);
+    expect(states(confirmed.id)).toEqual(["delivered"]);
+    expect(states(unconfirmed.id)).toEqual([]);
   });
 });

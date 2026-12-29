@@ -158,9 +158,7 @@ function updateSchoolSettings<T extends Record<string, string | null>>(
     if (!parsed.success) {
       return errorState(errorMessage, fieldErrorsFrom(parsed.error));
     }
-    const updates: Partial<Record<SettingsColumn, string | null>> & { updated_at: string } = {
-      updated_at: new Date().toISOString(),
-    };
+    const updates: Partial<Record<SettingsColumn, string | null>> = {};
     const values: Record<string, string> = {};
     for (const key in columns) {
       updates[columns[key]] = parsed.data[key] ?? null;
@@ -226,10 +224,7 @@ export async function createOfferingAction(
 ): Promise<SettingsFormState> {
   return run(async () => {
     const { school } = await requireSchool();
-    const parsed = offeringSchema.safeParse({
-      ...input,
-      waiverNotes: "",
-    });
+    const parsed = offeringSchema.safeParse(input);
     if (!parsed.success) {
       return errorState(
         "Check the highlighted fields and add the trial class again.",
@@ -243,7 +238,6 @@ export async function createOfferingAction(
       maximumAge: parsed.data.maximumAge,
       attire: parsed.data.attire,
       expectations: parsed.data.expectations,
-      waiverNotes: parsed.data.waiverNotes,
     });
     if (result.status === "success") revalidateOwnerViews(school.slug);
     return result;
@@ -256,10 +250,7 @@ export async function updateOfferingAction(
   return run(async () => {
     const { school } = await requireSchool();
     const identity = updateOfferingSchema.safeParse(input);
-    const parsed = offeringSchema.safeParse({
-      ...input,
-      waiverNotes: "",
-    });
+    const parsed = offeringSchema.safeParse(input);
     if (!identity.success || !parsed.success) {
       return errorState("Check the highlighted fields and save again.", {
         ...(identity.success ? {} : fieldErrorsFrom(identity.error)),
@@ -360,7 +351,7 @@ export async function deactivateWindowAction(
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("trial_windows")
-      .update({ active: false, updated_at: new Date().toISOString() })
+      .update({ active: false })
       .eq("id", parsed.data.id)
       .eq("school_id", school.id)
       .select("id")

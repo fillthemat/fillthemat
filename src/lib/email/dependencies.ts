@@ -1,7 +1,7 @@
 import type { CreateEmailOptions } from "resend";
 import { isLocalEmailNoop } from "@/lib/dev-flags";
 import { InternalFailure, type RetryFailure } from "@/lib/retry-policy";
-import { getFromAddress, getResendOrNull } from "./resend";
+import { getResendOrNull } from "./resend";
 
 export type EmailMessage = {
   to: string;
@@ -36,13 +36,10 @@ const transport: EmailTransport = {
       console.info(`[local email noop] ${message.to}: ${message.subject}`);
       return { ok: true, kind: "local_noop", providerId: null };
     }
-    if (!process.env.RESEND_FROM)
-      throw new InternalFailure("missing_credentials", "RESEND_FROM is not set");
+    const from = process.env.RESEND_FROM;
+    if (!from) throw new InternalFailure("missing_credentials", "RESEND_FROM is not set");
     try {
-      const result = await resend.emails.send(
-        { ...message, text: message.text ?? "", from: getFromAddress() },
-        { idempotencyKey },
-      );
+      const result = await resend.emails.send({ ...message, from }, { idempotencyKey });
       if (result.error)
         return {
           ok: false,

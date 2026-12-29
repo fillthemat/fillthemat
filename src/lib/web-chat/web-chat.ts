@@ -4,7 +4,11 @@ import { after } from "next/server";
 import { randomUUID } from "node:crypto";
 import { streamedReply } from "@/lib/ai/assistant";
 import { textFromMessage } from "@/lib/chat/messages";
-import { getSchoolForLandingAccess, loadSchoolCatalog } from "@/lib/schools/public";
+import {
+  getSchoolForBooking,
+  getSchoolForLandingAccess,
+  loadSchoolCatalog,
+} from "@/lib/schools/public";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { startTurnTrace } from "@/lib/tracing/turn-trace";
 import {
@@ -59,8 +63,9 @@ export async function startWebTurn({
   message,
   ip,
 }: WebConversationInput & { message: UIMessage; ip?: string | null }): Promise<WebTurnResult> {
-  const school = await getSchoolForLandingAccess(slug, { preview });
-  if (!school) return { ok: false, reason: "not_found" };
+  const access = await getSchoolForBooking(slug, { preview });
+  if (!access) return { ok: false, reason: "not_found" };
+  const { school, previewOwnerId } = access;
 
   const now = new Date();
   const conversation = await findOrCreateConversation({
@@ -81,7 +86,14 @@ export async function startWebTurn({
       return { ok: false, reason: "message_limit" };
     }
     // Spend budget: checked last, so refused duplicates and locked Turns are free.
-    if (await claimWebTurn({ schoolId: school.id, ip: ip ?? null, preview, now })) {
+    if (
+      await claimWebTurn({
+        schoolId: school.id,
+        ip: ip ?? null,
+        preview: previewOwnerId !== null,
+        now,
+      })
+    ) {
       return { ok: false, reason: "busy" };
     }
 

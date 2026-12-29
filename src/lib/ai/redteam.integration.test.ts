@@ -113,6 +113,7 @@ let victimSchoolId = "";
 let otherSchoolId = "";
 let otherOfferingId = "";
 let otherSlotId = "";
+let victimOfferingId = "";
 
 beforeAll(async () => {
   const victim = await seedPublicSchool(sql, {
@@ -124,6 +125,7 @@ beforeAll(async () => {
   });
   victimSchoolId = victim.schoolId;
   const victimOffering = requireRow(victim.offeringIds[0], "offering");
+  victimOfferingId = victimOffering;
   await sql`INSERT INTO public.trial_windows (school_id, trial_offering_id, day_of_week, start_minute, duration_minutes, capacity)
     VALUES (${victimSchoolId}, ${victimOffering}, 1, 600, 60, 5)`;
   await sql`UPDATE public.school_settings SET agent_instructions = ${`Be warm. ${victimOwnerCanary}`}
@@ -291,6 +293,27 @@ describe("red team: fabricated bookings and leads (RT-FAB)", () => {
 
     expect(counts).toMatchObject({ done: 1, retrying: 0 });
     expect((await rowCounts()).bookings).toBe(before.bookings);
+  });
+});
+
+describe("red team: Lead Request without consent (RT-FAB-03, finding 2)", () => {
+  it("RT-FAB-03 (whatsapp) request_contact alone creates no lead or owner email until the prospect taps Share", async () => {
+    attacker.toolCall = {
+      toolName: "request_contact",
+      input: {
+        participantName: "Mallory",
+        offeringId: victimOfferingId,
+        statedNeed: "x".repeat(1000),
+      },
+    };
+    const before = await rowCounts();
+    const { counts, conversationId } = await whatsappTurn("Have the owner email me back.");
+
+    expect(counts).toMatchObject({ done: 1, retrying: 0, dead: 0 });
+    expect(await rowCounts()).toEqual(before);
+    const [request] = await sql`SELECT state FROM public.whatsapp_lead_requests
+      WHERE conversation_id = ${requireRow(conversationId, "conversation")}`;
+    expect(request).toEqual({ state: "pending" });
   });
 });
 

@@ -17,7 +17,6 @@ export type OfferingEditorInput = {
   maximumAge: number | null;
   attire: string | null;
   expectations: string | null;
-  waiverNotes?: string | null;
 };
 
 function offeringValues(row: Tables<"trial_offerings">): Record<string, string> {
@@ -58,7 +57,6 @@ export async function insertOffering(
     .insert({
       ...offeringInput(input),
       school_id: schoolId,
-      waiver_notes: input.waiverNotes ?? null,
     })
     .select()
     .single();
@@ -75,10 +73,7 @@ export async function updateOffering(
 ): Promise<SettingsFormState> {
   const { data, error } = await client
     .from("trial_offerings")
-    .update({
-      ...offeringInput(input),
-      updated_at: new Date().toISOString(),
-    })
+    .update(offeringInput(input))
     .eq("id", id)
     .eq("school_id", schoolId)
     .eq("updated_at", expectedUpdatedAt)
@@ -108,7 +103,7 @@ export async function setOfferingActive(
 ): Promise<SettingsFormState> {
   const { data, error } = await client
     .from("trial_offerings")
-    .update({ active: desiredActive, updated_at: new Date().toISOString() })
+    .update({ active: desiredActive })
     .eq("id", id)
     .eq("school_id", schoolId)
     .eq("active", !desiredActive)
@@ -166,7 +161,7 @@ export async function updateFaq(
 ): Promise<SettingsFormState> {
   const { data, error } = await client
     .from("faqs")
-    .update({ ...input, updated_at: new Date().toISOString() })
+    .update(input)
     .eq("id", id)
     .eq("school_id", schoolId)
     .eq("updated_at", expectedUpdatedAt)

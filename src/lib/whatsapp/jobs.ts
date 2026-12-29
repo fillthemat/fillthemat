@@ -3,7 +3,6 @@ import { type RetryFailure, whatsappRetryDecision as retryDecision } from "@/lib
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { InboundWhatsAppMessage } from "./parse";
 import { jobFromRow, updateJobClaim, type WhatsAppJob } from "./queue-store";
-export type { WhatsAppJob } from "./queue-store";
 
 export async function enqueueInboundJobs(messages: InboundWhatsAppMessage[]): Promise<number> {
   let enqueued = 0;
@@ -61,11 +60,7 @@ export async function nextWhatsAppJobRetryAt(now: Date, before: Date, phoneNumbe
   return data ? new Date(data.next_attempt_at) : null;
 }
 
-export async function markJobDone(
-  job: WhatsAppJob,
-  schoolId?: string | null,
-  now = new Date(),
-): Promise<boolean> {
+export async function markJobDone(job: WhatsAppJob, schoolId?: string | null): Promise<boolean> {
   return Boolean(
     await updateJobClaim(job, {
       state: "done",
@@ -75,7 +70,6 @@ export async function markJobDone(
       terminal_cause: null,
       claimed_at: null,
       claimed_by: null,
-      updated_at: now.toISOString(),
     }),
   );
 }
@@ -83,7 +77,6 @@ export async function markJobDone(
 export async function startJobExecution(
   job: WhatsAppJob,
   schoolId?: string | null,
-  _now = new Date(),
 ): Promise<WhatsAppJob | null> {
   if (!job.claimedAt || !job.claimedBy) return null;
   const { data } = await createAdminClient()
@@ -114,7 +107,6 @@ export async function failJob(
     terminal_cause: decision.action === "stop" ? decision.cause : null,
     claimed_at: null,
     claimed_by: null,
-    updated_at: now.toISOString(),
   });
   if (!row) return "deferred";
   if (decision.action === "stop")
@@ -132,16 +124,14 @@ export async function rescheduleJob(
     next_attempt_at: new Date(now.getTime() + delayMs).toISOString(),
     claimed_at: null,
     claimed_by: null,
-    updated_at: now.toISOString(),
   });
 }
 
-export async function releaseWhatsAppJobClaim(job: WhatsAppJob, now: Date) {
+export async function releaseWhatsAppJobClaim(job: WhatsAppJob) {
   await updateJobClaim(job, {
     state: job.attempts > 0 ? "failed" : "pending",
     claimed_at: null,
     claimed_by: null,
-    updated_at: now.toISOString(),
   });
 }
 

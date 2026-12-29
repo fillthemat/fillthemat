@@ -15,18 +15,6 @@ export const personNameSchema = z.string().trim().min(1).max(80);
 
 export const ageSchema = z.number().int().min(0).max(99);
 
-export const hexColorSchema = z
-  .string()
-  .regex(/^#[0-9A-Fa-f]{6}$/)
-  .optional()
-  .or(z.literal("").transform(() => undefined));
-
-export const httpsUrlSchema = z
-  .string()
-  .url()
-  .refine((value) => value.startsWith("https://"), "Must be an HTTPS URL")
-  .max(2048);
-
 export const slugSchema = z
   .string()
   .transform(normalizeSlug)

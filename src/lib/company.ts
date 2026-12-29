@@ -11,6 +11,5 @@ export const COMPANY = {
   // Company address used on the EIN letter and in Meta Business Manager; null until formed.
   address: null as string | null,
   email: "admin@fillthemat.com",
-  website: "https://fillthemat.com",
-  legalUpdatedAt: "December 13, 2026",
+  legalUpdatedAt: "December 24, 2026",
 };

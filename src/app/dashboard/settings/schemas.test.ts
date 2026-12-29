@@ -4,7 +4,6 @@ import {
   capacitySchema,
   faqSchema,
   fieldErrorsFrom,
-  formValues,
   offeringSchema,
   profileSchema,
   publicAddressSchema,
@@ -106,7 +105,6 @@ describe("offeringSchema", () => {
       maximumAge: "",
       attire: "",
       expectations: "",
-      waiverNotes: "",
     });
     expect(parsed.minimumAge).toBeNull();
     expect(parsed.maximumAge).toBeNull();
@@ -120,7 +118,6 @@ describe("offeringSchema", () => {
       maximumAge: "9",
       attire: "",
       expectations: "",
-      waiverNotes: "",
     });
     expect(result.success).toBe(false);
     if (result.success) return;
@@ -135,7 +132,6 @@ describe("offeringSchema", () => {
       maximumAge: "",
       attire: "",
       expectations: "",
-      waiverNotes: "",
     });
     expect(result.success).toBe(false);
   });
@@ -233,17 +229,6 @@ describe("update identity schemas", () => {
 
   it("rejects a missing FAQ token", () => {
     expect(updateFaqSchema.safeParse({ id, updatedAt: "" }).success).toBe(false);
-  });
-});
-
-describe("formValues", () => {
-  it("returns a string for every requested field", () => {
-    const data = new FormData();
-    data.set("name", "Dojo");
-    expect(formValues(data, ["name", "city"])).toEqual({
-      name: "Dojo",
-      city: "",
-    });
   });
 });
 

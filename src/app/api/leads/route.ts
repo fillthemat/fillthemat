@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { attemptPendingForLead } from "@/lib/email/deliveries";
 import { createLead, ownerLeadQuotaExceeded } from "@/lib/leads/create-lead";
 import { getRequestIp } from "@/lib/request";
@@ -10,7 +11,14 @@ export async function POST(request: Request) {
   if (requestBodyTooLarge(request.headers.get("content-length"))) {
     return Response.json({ error: "too_large" }, { status: 413 });
   }
-  const parsed = leadRequestSchema.safeParse(await request.json());
+  let json: unknown;
+  try {
+    json = await request.json();
+  } catch (error) {
+    if (error instanceof SyntaxError) return Response.json({ error: "invalid" }, { status: 400 });
+    throw error;
+  }
+  const parsed = leadRequestSchema.safeParse(json);
   if (!parsed.success) {
     return Response.json({ error: "invalid" }, { status: 400 });
   }
@@ -36,6 +44,20 @@ export async function POST(request: Request) {
     statedNeed: body.statedNeed,
   });
 
-  await attemptPendingForLead(lead.id);
+  after(async () => {
+    try {
+      await attemptPendingForLead(lead.id);
+    } catch (error) {
+      // The lead is saved and its owner email is queued, so the worker retries.
+      console.error(
+        JSON.stringify({
+          event: "web_lead_email_attempt_failed",
+          leadId: lead.id,
+          schoolId: school.id,
+          error: error instanceof Error ? error.message : "unknown",
+        }),
+      );
+    }
+  });
   return Response.json({ ok: true, leadId: lead.id });
 }

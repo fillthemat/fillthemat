@@ -1,5 +1,5 @@
 /**
- * Fillthemat-owned shared WhatsApp utility templates (decision G).
+ * Fillthemat-owned shared WhatsApp utility templates.
  *
  * Templates live on each school's WhatsApp Business Account, so signup creates
  * them there (`template-provisioning.ts`). `body` is the exact copy submitted to
@@ -37,12 +37,6 @@ export const WHATSAPP_UTILITY_TEMPLATES: Record<
     example: ["OpenMat MMA"],
   },
 };
-
-export function isWhatsAppUtilityTemplate(
-  name: string | null | undefined,
-): name is WhatsAppUtilityTemplateName {
-  return name != null && name in WHATSAPP_UTILITY_TEMPLATES;
-}
 
 /**
  * Local/log rendering of a template body, so the no-op transport shows the

@@ -35,6 +35,19 @@ function formatWhen(booking: EmailBooking): string {
   )} (${booking.timezoneSnapshot})`;
 }
 
+/** Email is optional: WhatsApp bookings have only a phone number. */
+function contactLine(name: string, email: string | null, phone: string): string {
+  return `Contact: ${[name, email ? `<${email}>` : null, phone].filter(Boolean).join(" ")}`;
+}
+
+function bookingContactLine(booking: EmailBooking): string {
+  return contactLine(
+    booking.contactNameSnapshot,
+    booking.contactEmailSnapshot,
+    booking.contactPhoneSnapshot,
+  );
+}
+
 function snapshotBlock(booking: EmailBooking): string {
   return [
     `School: details below`,
@@ -48,13 +61,17 @@ function snapshotBlock(booking: EmailBooking): string {
     .join("\n");
 }
 
+function schoolContact(school: EmailSchool): string {
+  return `${school.phone ? `School phone: ${school.phone}` : ""}
+${school.notificationEmail ? `School email: ${school.notificationEmail}` : ""}`;
+}
+
 export function prospectConfirmationEmail(school: EmailSchool, booking: EmailBooking) {
   const text = `You're booked for a trial class at ${school.name}.
 
 ${snapshotBlock(booking)}
 
-${school.phone ? `School phone: ${school.phone}` : ""}
-${school.notificationEmail ? `School email: ${school.notificationEmail}` : ""}
+${schoolContact(school)}
 
 To cancel or reschedule, contact the school directly using the phone or email above. Do not reply to this message if it is unattended.
 
@@ -72,8 +89,7 @@ export function prospectReminderEmail(school: EmailSchool, booking: EmailBooking
 
 ${snapshotBlock(booking)}
 
-${school.phone ? `School phone: ${school.phone}` : ""}
-${school.notificationEmail ? `School email: ${school.notificationEmail}` : ""}
+${schoolContact(school)}
 
 Fillthemat`;
 
@@ -89,8 +105,7 @@ export function prospectCancellationEmail(school: EmailSchool, booking: EmailBoo
 ${snapshotBlock(booking)}
 
 If this is a surprise, contact the school.
-${school.phone ? `School phone: ${school.phone}` : ""}
-${school.notificationEmail ? `School email: ${school.notificationEmail}` : ""}
+${schoolContact(school)}
 
 Fillthemat`;
 
@@ -103,7 +118,7 @@ Fillthemat`;
 export function ownerBookingEmail(school: EmailSchool, booking: EmailBooking) {
   const text = `A trial class was booked at ${school.name}.
 
-Contact: ${booking.contactNameSnapshot} <${booking.contactEmailSnapshot}> ${booking.contactPhoneSnapshot}
+${bookingContactLine(booking)}
 ${snapshotBlock(booking)}
 
 Fillthemat`;
@@ -116,7 +131,7 @@ Fillthemat`;
 export function ownerCancellationEmail(school: EmailSchool, booking: EmailBooking) {
   const text = `A trial class was cancelled at ${school.name}.
 
-Contact: ${booking.contactNameSnapshot} <${booking.contactEmailSnapshot}>
+${bookingContactLine(booking)}
 ${snapshotBlock(booking)}
 
 Fillthemat`;
@@ -145,13 +160,13 @@ export function ownerLeadEmail(
   lead: EmailLead,
   contact: {
     name: string;
-    email: string;
+    email: string | null;
     phone: string;
   },
 ) {
   const text = `A prospect asked to be contacted because they could not book a trial at ${school.name}.
 
-Contact: ${contact.name} <${contact.email}> ${contact.phone}
+${contactLine(contact.name, contact.email, contact.phone)}
 Participant: ${lead.participantName ?? "n/a"}${lead.participantAge != null ? ` (age ${lead.participantAge})` : ""}
 Need: ${lead.statedNeed ?? "n/a"}
 

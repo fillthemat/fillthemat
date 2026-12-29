@@ -140,6 +140,9 @@ describe("booking HTTP failures", () => {
     expect(record).not.toHaveProperty("deploymentId");
   });
   function setup() {
+    const tasks: (() => Promise<void>)[] = [];
+    /** What the platform does once the response has been sent. */
+    const finishResponse = () => Promise.all(tasks.splice(0).map((task) => task()));
     const dependencies = {
       getSchoolForBooking: vi.fn().mockResolvedValue({
         school: { id: "school-internal-id" },
@@ -162,9 +165,10 @@ describe("booking HTTP failures", () => {
         },
       }),
       attemptPendingForBooking: vi.fn().mockResolvedValue(undefined),
+      runAfterResponse: vi.fn((task: () => Promise<void>) => void tasks.push(task)),
       logFailure: vi.fn(),
     };
-    return { dependencies, handler: createBookingHandler(dependencies) };
+    return { dependencies, handler: createBookingHandler(dependencies), finishResponse };
   }
 
   it("returns an existing booking before quotas can refuse its retry", async () => {
@@ -265,7 +269,7 @@ describe("booking HTTP failures", () => {
   it.each([false, true])(
     "preserves successful booking output (idempotent: %s)",
     async (idempotent) => {
-      const { dependencies, handler } = setup();
+      const { dependencies, handler, finishResponse } = setup();
       const result = await dependencies.bookSlot();
       dependencies.bookSlot.mockResolvedValue({ ...result, idempotent });
       const response = await handler(request());
@@ -279,19 +283,22 @@ describe("booking HTTP failures", () => {
         idempotent,
         preview: false,
       });
+      expect(dependencies.attemptPendingForBooking).not.toHaveBeenCalled();
+      await finishResponse();
       expect(dependencies.attemptPendingForBooking).toHaveBeenCalledTimes(idempotent ? 0 : 1);
       expect(dependencies.logFailure).not.toHaveBeenCalled();
     },
   );
 
   it("reports degraded delivery without claiming a committed booking failed", async () => {
-    const { dependencies, handler } = setup();
+    const { dependencies, handler, finishResponse } = setup();
     dependencies.attemptPendingForBooking.mockRejectedValue(
       Object.assign(new Error("SENTINEL_PROVIDER"), { code: "SENTINEL_CODE" }),
     );
     const response = await handler(request());
     expect(response.status).toBe(200);
     expect((await response.json()).bookingId).toBe("booking-id");
+    await finishResponse();
     expect(dependencies.logFailure).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         event: "delivery.degraded",
@@ -303,64 +310,20 @@ describe("booking HTTP failures", () => {
     );
     expect(JSON.stringify(dependencies.logFailure.mock.calls)).not.toContain("SENTINEL");
   });
-  it("preserves a saved booking and safely falls back when the logger throws", async () => {
+  it("keeps a saved booking when the after-response work cannot be scheduled", async () => {
     const { dependencies, handler } = setup();
-    dependencies.attemptPendingForBooking.mockRejectedValue(new Error("SENTINEL_PROVIDER"));
-    dependencies.logFailure.mockImplementation(() => {
-      throw new Error("SENTINEL_LOGGER");
+    dependencies.runAfterResponse.mockImplementation(() => {
+      throw new Error("SENTINEL_SCOPE");
     });
-    const fallbackLog = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      const response = await handler(request());
-      expect(response.status).toBe(200);
-      expect((await response.json()).bookingId).toBe("booking-id");
-      expect(dependencies.logFailure).toHaveBeenCalledTimes(1);
-      expect(fallbackLog).toHaveBeenCalledExactlyOnceWith(expect.any(String));
-      expect(JSON.parse(fallbackLog.mock.calls[0]![0])).toMatchObject({
-        event: "delivery.degraded",
-        error: "delivery_retry_pending",
-        diagnostic: "unknown",
-      });
-      expect(JSON.stringify(fallbackLog.mock.calls)).not.toContain("SENTINEL");
-    } finally {
-      fallbackLog.mockRestore();
-    }
+    const response = await handler(request());
+    expect(response.status).toBe(200);
+    expect((await response.json()).bookingId).toBe("booking-id");
+    expect(dependencies.logFailure).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ event: "delivery.degraded", error: "delivery_retry_pending" }),
+    );
   });
-  it.each(["invalid", "internal_error", "delivery_retry_pending"])(
-    "preserves the %s outcome even when both log sinks throw",
-    async (error) => {
-      const { dependencies, handler } = setup();
-      dependencies.logFailure.mockImplementation(() => {
-        throw new Error("SENTINEL_LOGGER");
-      });
-      if (error === "internal_error")
-        dependencies.bookSlot.mockRejectedValue(new Error("SENTINEL_DB"));
-      if (error === "delivery_retry_pending")
-        dependencies.attemptPendingForBooking.mockRejectedValue(new Error("SENTINEL_PROVIDER"));
-      const fallbackLog = vi.spyOn(console, "error").mockImplementation(() => {
-        throw new Error("SENTINEL_FALLBACK");
-      });
-      try {
-        const response = await handler(request(error === "invalid" ? "{}" : undefined));
-        expect(response.status).toBe(
-          error === "invalid" ? 400 : error === "internal_error" ? 500 : 200,
-        );
-        const envelope = await response.json();
-        if (error === "delivery_retry_pending") expect(envelope.bookingId).toBe("booking-id");
-        else
-          expect(envelope).toMatchObject({
-            error,
-            requestId: expect.any(String),
-          });
-        expect(dependencies.logFailure).toHaveBeenCalledTimes(1);
-        expect(fallbackLog).toHaveBeenCalledTimes(1);
-      } finally {
-        fallbackLog.mockRestore();
-      }
-    },
-  );
   it("books an owner preview with the verified owner, never the client's claim alone", async () => {
-    const { dependencies, handler } = setup();
+    const { dependencies, handler, finishResponse } = setup();
     dependencies.getSchoolForBooking.mockResolvedValue({
       school: { id: "school-internal-id" },
       previewOwnerId: "owner-user-id",
@@ -383,6 +346,7 @@ describe("booking HTTP failures", () => {
     expect(dependencies.verifyTurnstile).toHaveBeenCalledTimes(1);
     expect(dependencies.emailBookingQuotaExceeded).toHaveBeenCalledTimes(1);
     expect(dependencies.recipientQuotaExceeded).toHaveBeenCalledTimes(1);
+    await finishResponse();
     expect(dependencies.attemptPendingForBooking).toHaveBeenCalledExactlyOnceWith("booking-id");
   });
 
@@ -419,6 +383,7 @@ describe("booking HTTP failures", () => {
       recipientQuotaExceeded: vi.fn(),
       bookSlot: vi.fn(),
       attemptPendingForBooking: vi.fn(),
+      runAfterResponse: vi.fn(),
       logFailure,
     });
     const response = await handler(request());

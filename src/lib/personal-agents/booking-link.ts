@@ -110,6 +110,23 @@ export function bookingLinkUrl(
   return `${publicSchoolUrl(fields.slug)}?${params}#book`;
 }
 
+type TrialCatalog = Pick<SchoolCatalog, "offerings" | "windows" | "occurrences">;
+
+/** The active trial offering, and its slot if that is still open. */
+function findOpenTrial(
+  { offerings, windows, occurrences }: TrialCatalog,
+  { offeringId, slotId, timezone }: { offeringId: string; slotId: string; timezone: string },
+  now: Date,
+) {
+  const offering = offerings.find((row) => row.id === offeringId && row.active);
+  const slot =
+    offering &&
+    listOpenSlots({ offeringId, timezone, windows, occurrences, now }).find(
+      (row) => row.slotId === slotId,
+    );
+  return { offering, slot };
+}
+
 /**
  * Checks the request against the same School Catalog the landing page uses,
  * then returns a signed link. Never books, never stores anything.
@@ -121,18 +138,11 @@ export async function createBookingLink(
   const school = await getPublicSchoolBySlug(request.school, { anonymous: true });
   if (!school) return { ok: false, code: "not_found" };
   const catalog = await loadSchoolCatalog(school.id, { anonymous: true });
-  const offering = catalog.offerings.find((row) => row.id === request.offeringId && row.active);
+  const { offering, slot } = findOpenTrial(catalog, { ...request, timezone: school.timezone }, now);
   if (!offering) return { ok: false, code: "offering_not_found" };
   if (request.participantAge != null && !isAgeEligible(request.participantAge, offering)) {
     return { ok: false, code: "ineligible" };
   }
-  const slot = listOpenSlots({
-    offeringId: offering.id,
-    timezone: school.timezone,
-    windows: catalog.windows,
-    occurrences: catalog.occurrences,
-    now,
-  }).find((row) => row.slotId === request.slotId);
   if (!slot) return { ok: false, code: "slot_unavailable" };
 
   const expiresAt = new Date(now.getTime() + BOOKING_LINK_TTL_MINUTES * 60_000);
@@ -169,28 +179,14 @@ export function resolveLinkedTrial(
   }: {
     slug: string;
     timezone: string;
-    catalog: Pick<SchoolCatalog, "offerings" | "windows" | "occurrences">;
+    catalog: TrialCatalog;
     params: { class?: string; slot?: string; link?: string };
   },
   now = new Date(),
-): { offeringId: string; slotId: string; offeringName: string; whenLabel: string } | null {
+): { offeringId: string; slotId: string; offeringName: string } | null {
   const { class: offeringId, slot: slotId, link } = params;
   if (!offeringId || !slotId || !link) return null;
   if (!verifyBookingLink({ slug, offeringId, slotId, link }, now)) return null;
-  const offering = catalog.offerings.find((row) => row.id === offeringId && row.active);
-  if (!offering) return null;
-  const slot = listOpenSlots({
-    offeringId,
-    timezone,
-    windows: catalog.windows,
-    occurrences: catalog.occurrences,
-    now,
-  }).find((row) => row.slotId === slotId);
-  if (!slot) return null;
-  return {
-    offeringId,
-    slotId,
-    offeringName: offering.name,
-    whenLabel: `${slot.localDateLabel} at ${slot.localTimeLabel}`,
-  };
+  const { offering, slot } = findOpenTrial(catalog, { offeringId, slotId, timezone }, now);
+  return offering && slot ? { offeringId, slotId, offeringName: offering.name } : null;
 }

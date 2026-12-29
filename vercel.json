@@ -4,6 +4,7 @@
   "installCommand": "bash scripts/vercel-install.sh",
   "buildCommand": "PATH=\"$PWD/.vercel/bun-canary/bin:$PATH\" bun run build:vercel",
   "framework": "nextjs",
+  "regions": ["yul1"],
   "git": {
     "deploymentEnabled": {
       "gh-readonly-queue/**": false

@@ -75,9 +75,8 @@ function absolute(href: string, base: URL): URL | null {
   }
 }
 
-function sameSite(a: URL, b: URL): boolean {
-  const strip = (host: string) => host.replace(/^www\./, "");
-  return strip(a.hostname) === strip(b.hostname);
+export function sameSite(a: URL, b: URL): boolean {
+  return a.hostname.replace(/^www\./, "") === b.hostname.replace(/^www\./, "");
 }
 
 export function htmlToText(html: string): string {

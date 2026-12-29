@@ -83,11 +83,3 @@ export function assistantInstructions(school: SchoolPromptInput): string {
     delimit("owner_instructions", school.agentInstructions),
   ].join("\n\n");
 }
-
-export function assertTenantCannotOverride(instructions: string): boolean {
-  return (
-    instructions.startsWith(PLATFORM_INSTRUCTIONS) &&
-    instructions.includes("<owner_instructions>") &&
-    instructions.includes("</owner_instructions>")
-  );
-}
